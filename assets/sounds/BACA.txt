@@ -1,0 +1,4 @@
+Ganti file di folder ini dengan rekaman milik Anda sendiri (nama file harus sama, format .mp3), lalu push.
+
+defend, attack, giveup = tombol perintah
+pedang, pemanah, penyihir = saat unit direkrut

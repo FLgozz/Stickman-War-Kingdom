@@ -25,6 +25,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Aktifkan layar penuh
+        run: cp android-overrides/MainActivity.java android/app/src/main/java/com/eclipeage/perangpatung/MainActivity.java
       - name: Kunci layar landscape dan pasang ikon
         run: |
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
