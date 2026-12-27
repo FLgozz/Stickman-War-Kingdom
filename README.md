@@ -1,0 +1,22 @@
+# Perang Patung — Eclipeage studio
+
+Game strategi perang 2D side-scrolling (tug-of-war RTS).
+
+## Cara build dengan GitHub Actions
+1. Buat repo baru di GitHub (Public, agar GitHub Pages gratis).
+2. Unggah **isi** folder ini ke branch `main`, termasuk folder tersembunyi `.github`.
+3. Buka **Settings > Pages > Source**, pilih **GitHub Actions**.
+4. Buka tab **Actions > Build game > Run workflow**.
+5. Hasil:
+   - APK: buka run yang selesai, unduh `perang-patung-apk` di bagian Artifacts.
+   - Web: link muncul pada job "Terbitkan ke GitHub Pages".
+
+APK ini versi debug (untuk tes dan dibagikan langsung), belum bisa diunggah ke Play Store.
+
+## Kontrol
+- Geser layar atau slider untuk memindah kamera.
+- Ketuk prajurit untuk mengendalikannya (joystick, Lompat, Pukul, Lepas).
+- Keyboard: panah/A-D, Spasi lompat, J pukul, K skill, Esc lepas.
+
+## Edit
+Ubah `src/game.html`, lalu jalankan `npm run build` (hasil di `dist/index.html`).
