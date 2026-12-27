@@ -51,6 +51,12 @@ select,input[type=range]{font:500 14px var(--ui);background:#222842;color:var(--
 #cam{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:min(40%,260px);pointer-events:auto;accent-color:var(--gold)}
 @media(max-width:520px){#acts{flex-wrap:wrap;justify-content:flex-end;max-width:136px}}
 @media(min-width:700px){#units{grid-template-columns:repeat(6,66px)}#right{max-width:calc(100% - 440px)}}
+#secret{position:absolute;inset:0;z-index:6;background:#000c;display:flex;overflow:auto;padding:12px 16px;box-sizing:border-box}
+#secret.black{background:#000;align-items:center;justify-content:center;font:900 34px var(--disp);text-align:center}
+#secret input{font:700 18px var(--ui);padding:8px;width:110px;background:#222842;color:var(--fg);border:2px solid var(--line);border-radius:6px}
+#secret a{color:var(--mana);word-break:break-all}
+.toast{position:absolute;z-index:7;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:2px solid var(--gold);color:var(--gold);border-radius:8px;padding:10px 16px;font-weight:700;text-align:center;width:max-content;max-width:90%}
+@media(max-height:480px){#ui .logo{margin-top:8px;font-size:34px}.menu{grid-template-columns:1fr 1fr;width:min(420px,100%)}}
 </style>
 <div id="app">
 <canvas id="cv" aria-label="Medan perang"></canvas>
@@ -117,9 +123,9 @@ const UPS={dmg:['Kekuatan serangan','+10% per level'],hp:['Darah pasukan','+10% 
 /* ---------- pertandingan ---------- */
 let G=null, uid=0, paused=false, cam=0, screen='title', W=0,H=0,sc=1,oy=0,clock=0;
 function newGame(mode,lvl){
- const hard=mode==='campaign'?1+lvl*.18:mode==='tour'?[1,1.3,1.65][lvl]:1;
- const hp=2000*(1+.15*S.up.statue), ehp=mode==='endless'?Infinity:2200*hard;
- G={mode,lvl,hard,gold:250,mana:0,order:'hold',wave:0,next:mode==='tour'?16:25,units:[],shots:[],fx:[],drops:[],hero:null,over:false,msg:'',msgT:0,
+ const X=mode==='xtreme', hard=X?3:mode==='campaign'?1+lvl*.18:mode==='tour'?[1,1.3,1.65][lvl]:1;
+ const hp=X?1200:2000*(1+.15*S.up.statue), ehp=mode==='endless'||X?Infinity:3600*hard;
+ G={mode,lvl,hard,cheat:{},gold:X?150:250,mana:0,order:'hold',wave:0,next:X?10:mode==='tour'?16:25,units:[],shots:[],fx:[],drops:[],hero:null,over:false,msg:'',msgT:0,
   my:{hp,max:hp},foe:{hp:ehp,max:ehp},mines:[{x:310,w:[]},{x:400,w:[]}],spawnQ:[],aiT:8,aiGold:0};
  paused=false;cam=0;screen='battle';ui.innerHTML='';$('#hud').hidden=false;$('#pad').hidden=$('#acts').hidden=true;$('#cam').value=0;
  spawn('miner');spawn('miner');spawn('sword');
@@ -129,10 +135,10 @@ const side=t=>t>0?G:G.e, army=t=>t>0||!!G.pvp, mx=(t,x)=>t>0?x:WORLD-x;
 function say(s){G.msg=s;G.msgT=2.5}
 const pop=(t=1)=>G.units.reduce((a,u)=>a+(u.team===t&&U[u.k]?U[u.k].pop:0),0);
 function spawn(k,team=1,x){
- const mine=army(team), up=G.pvp?NOUP:S.up, b=mine&&U[k]?U[k]:E[k], skin=mine&&!G.pvp?S.skin[k]||'none':'none';
- const mh=b.hp*(mine?1+.1*up.hp:(k==='minion'?1:G.hard*(1+.07*G.wave)));
+ const mine=army(team), up=G.pvp||G.mode==='xtreme'?NOUP:S.up, b=mine&&U[k]?U[k]:E[k], skin=mine&&!G.pvp?S.skin[k]||'none':'none';
+ const mh=b.hp*(mine?1.25*(1+.1*up.hp):(k==='minion'?1:G.hard*(1+.07*G.wave)));
  const u={id:++uid,k,team,x:x??(mine?mx(team,MYBASE+20):FOEBASE-20),lane:R()*26-13,y:0,vy:0,hp:mh,max:mh,
-  dmg:b.dmg*(mine?1+.1*up.dmg:G.hard*(1+.05*G.wave)),rg:b.rg,sp:b.sp*(mine?1:1+Math.min(.5,.02*G.wave)),cd:b.cd,t:0,anim:R()*6,swing:0,slow:0,stun:0,burn:0,kb:0,skin,face:team,carry:0,state:'go',skill:3,life:k==='minion'?18:Infinity};
+  dmg:b.dmg*(mine?2.2*(1+.1*up.dmg):(G.mode==='xtreme'?1:.6)*G.hard*(1+.05*G.wave)),rg:b.rg,sp:b.sp*(mine?1:1+Math.min(.5,.02*G.wave)),cd:b.cd,t:0,anim:R()*6,swing:0,slow:0,stun:0,burn:0,kb:0,skin,face:team,carry:0,state:'go',skill:3,life:k==='minion'?18:Infinity};
  if(k==='miner'&&mine){const m=side(team).mines.find(m=>m.w.length<2);if(m){u.mine=m;m.w.push(u)}}
  G.units.push(u);return u;
 }
@@ -140,13 +146,14 @@ function buy(k,team=1){
  if(!G||G.over||paused)return;
  if(G.guest){net.send({t:'c',a:'buy',k});sfx.click();play({sword:'pedang',archer:'pemanah',mage:'penyihir'}[k]);return}
  const b=U[k],w=side(team),tell=m=>{if(team>0)say(m)};
- if(pop(team)+b.pop>50)return tell('Populasi penuh');
+ if(pop(team)+b.pop>50&&!(team>0&&G.cheat.nopop))return tell('Populasi penuh');
  if(k==='miner'&&w.mines.every(m=>m.w.length>=2))return tell('Semua tambang sudah penuh');
  if(w.gold<b.c||w.mana<b.m)return tell(w.gold<b.c?'Emas kurang':'Mana kurang (kalahkan musuh)');
  w.gold-=b.c;w.mana-=b.m;spawn(k,team);
  if(team>0){sfx.click();play({sword:'pedang',archer:'pemanah',mage:'penyihir'}[k])}
 }
 function hurt(t,d,src){
+ if(G.cheat&&G.cheat.god&&(t.statue?t.statue===G.my:t.team>0))return;
  if(t.statue){if(G.over)return;t.statue.hp-=d;sfx.hit();return}
  if(army(t.team)&&side(t.team).order==='garrison'&&mx(t.team,t.x)<MYBASE+30)d*=.4;
  if(t.k==='spear')d*=.75;
@@ -239,7 +246,7 @@ function possess(u){
  say(U[u.k].n+' dikendalikan: serangan +60%');
 }
 function cast(k){
- if(!G||G.over||paused||!S.spell[k])return;S.spell[k]--;save();sfx.boom();
+ if(!G||G.over||paused||!S.spell[k]||G.mode==='xtreme')return;S.spell[k]--;save();sfx.boom();
  const vw=W/sc;
  for(const u of G.units){
   if(k==='heal'&&u.team>0)u.hp=u.max;
@@ -251,32 +258,35 @@ function cast(k){
 function wave(){
  G.wave++;const n=G.wave, army=G.units.filter(u=>u.team>0&&u.k!=='miner').length;
  const add=(k,c)=>{for(let i=0;i<c;i++)G.spawnQ.push(k)};
- add('shroom',Math.min(22,2+Math.floor(n*1.1)+Math.floor(army/5)));
+ const X=G.mode==='xtreme';
+ add('shroom',X?6+n*3:Math.min(22,2+Math.floor(n*1.1)+Math.floor(army/5)));
+ if(X){add('toad',1+n);if(n%3===0)add('brute',1+n/6|0)}
  if(n>=2)add('toad',Math.min(8,Math.floor(n/2)));
  if(n%5===0){add('brute',n/5|0||1);say('GOLEM ARANG DATANG!');sfx.boom()}else say(T('Gelombang')+' '+n);
- G.next=G.mode==='tour'?Math.max(17,26-n):Math.max(20,32-n*.6);
+ G.next=X?Math.max(7,15-n*.6):G.mode==='tour'?Math.max(17,26-n):Math.max(20,32-n*.6);
 }
 function end(win){
  G.over=true;release();
  if(G.pvp)return mpEnd(win);
  let gems=0,pts=0;
- if(G.mode==='endless'){S.best=Math.max(S.best,G.wave);gems=G.wave*4;pts=G.wave/3|0}
+ if(G.mode==='xtreme'){gems=G.wave*10;pts=G.wave/2|0}
+ else if(G.mode==='endless'){S.best=Math.max(S.best,G.wave);gems=G.wave*4;pts=G.wave/3|0}
  else if(win){gems=40+G.lvl*15;pts=2;if(G.mode==='campaign')S.camp=Math.max(S.camp,G.lvl+1);else S.tour=Math.max(S.tour,G.lvl+1)}
  else gems=5;
  S.gems+=gems;S.pts+=pts;save();
- ui.innerHTML=`<div class="scr"><div class="panel"><h2>${T(win?'Menang!':'Kalah')}</h2><div>${G.mode==='endless'?'Bertahan sampai gelombang '+G.wave+' (rekor '+S.best+')':win?'Patung monster hancur.':'Patungmu runtuh. Coba tambah penambang lebih awal.'}</div><div>+${gems} Gems, +${pts} poin upgrade</div><button data-a="again">${T('Ulangi')}</button><button data-a="title">${T('Menu')}</button></div></div>`;
+ ui.innerHTML=`<div class="scr"><div class="panel"><h2>${T(win?'Menang!':'Kalah')}</h2><div>${G.mode==='xtreme'?'XTREME: bertahan sampai gelombang '+G.wave:G.mode==='endless'?'Bertahan sampai gelombang '+G.wave+' (rekor '+S.best+')':win?'Patung monster hancur.':'Patungmu runtuh. Coba tambah penambang lebih awal.'}</div><div>+${gems} Gems, +${pts} poin upgrade</div><button data-a="again">${T('Ulangi')}</button><button data-a="title">${T('Menu')}</button></div></div>`;
 }
 function update(dt){
  if(G.over)return;
  if(G.msgT>0)G.msgT-=dt;
  if(G.pvp){if(!mpTick(dt))return;for(const w of [G,G.e]){w.gold+=dt*4;w.mana+=dt*1.5}}
- else{G.gold+=dt*3;if((G.next-=dt)<=0)wave()}
+ else{G.gold+=dt*(G.mode==='xtreme'?1.5:3);cheats();if((G.next-=dt)<=0)wave()}
  if(G.spawnQ.length&&(G.spawnT=(G.spawnT||0)-dt)<=0){G.spawnT=.55;spawn(G.spawnQ.shift(),-1)}
  if(G.mode==='tour'&&G.lvl>0){if((G.aiT-=dt)<=0){G.aiT=[0,11,7][G.lvl];G.spawnQ.push(R()<.3?'toad':'shroom');if(G.lvl===2&&R()<.06)G.spawnQ.push('brute')}}
  const slots={};
  for(const u of G.units){
   u.t-=dt;u.swing-=dt;u.mv-=dt;u.flash-=dt;u.slow-=dt;u.life-=dt;
-  if(u.burn>0){u.burn-=dt;u.hp-=9*dt}
+  if(u.burn>0){u.burn-=dt;if(!(G.cheat.god&&u.team>0))u.hp-=9*dt}
   u.vy+=900*dt;u.y+=u.vy*dt;if(u.y>0){u.y=0;u.vy=0}
   if(u.kb){u.x=clamp(u.x+u.kb*dt,60,WORLD-60);u.kb*=.9;if(Math.abs(u.kb)<8)u.kb=0}
   if(army(u.team)&&side(u.team).hero===u){heroMove(u,dt);u.skill-=dt;continue}
@@ -288,8 +298,8 @@ function update(dt){
   s.p+=dt/s.dur;const p=Math.min(1,s.p);
   s.x=s.sx+(s.tx-s.sx)*p;s.y=s.sy+(GY-30-s.sy)*p-Math.sin(p*Math.PI)*50;
   if(p>=1){
-   if(s.type==='orb'){area(s.tx,75,s.team,s.d,240,s.src);G.fx.push({x:s.tx,r:75,t:.35});sfx.boom()}
-   else{let t=G.units.find(t=>t.team!==s.team&&!t.hidden&&Math.abs(t.x-s.tx)<28);const sx=s.team>0?FOEBASE:MYBASE;
+   if(s.type==='orb'){const n=G.units.find(t=>t.team!==s.team&&Math.abs(t.x-s.tx)<110);if(n)s.tx=n.x;area(s.tx,75,s.team,s.d,240,s.src);G.fx.push({x:s.tx,r:75,t:.35});sfx.boom()}
+   else{let t=G.units.filter(t=>t.team!==s.team&&!t.hidden&&Math.abs(t.x-s.tx)<70).sort((a,b)=>Math.abs(a.x-s.tx)-Math.abs(b.x-s.tx))[0];const sx=s.team>0?FOEBASE:MYBASE;
     if(t)hurt(t,s.d,s.src);else if(Math.abs(s.tx-sx)<45)hurt({statue:s.team>0?G.foe:G.my},s.d)}
   }
  }
@@ -446,7 +456,7 @@ function show(name){
  const wrap=(h,body)=>`<div class="scr">${gems}<div class="panel" style="margin-top:48px"><h2>${h}</h2>${body}<button data-a="title">${T('Kembali')}</button></div></div>`;
  const row=(t,d,btn)=>`<div class="row"><span><b>${t}</b><small>${d}</small></span>${btn}</div>`;
  let h='';
- if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}<button data-m="menu">Multiplayer</button></div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
+ if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}<button data-m="menu">Multiplayer</button>${S.xtreme?'<button data-a="go" data-v="xtreme:0" style="background:linear-gradient(#5a0d2a,#14040a);border-color:#ff3b5c;color:#ff8095">XTREME</button>':''}${S.secret?'<button data-x="panel">Secret mode</button>':''}</div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
  if(name==='play')h=wrap(T('Main'),row('Campaign','Taklukkan 5 wilayah',`<button data-a="map">Peta</button>`)+row('Endless Survival','Rekor gelombang: '+S.best,`<button data-a="go" data-v="endless:0">${T('Main')}</button>`)+row('Tournament','Lawan AI bertingkat',['Perunggu','Perak','Emas'].map((n,i)=>`<button data-a="go" data-v="tour:${i}" ${i>S.tour?'disabled':''}>${n}</button>`).join('')));
  if(name==='map')h=wrap('Peta Wilayah',['Lembah Jamur','Rawa Racun','Hutan Bara','Tebing Kelam','Takhta Gerhana'].map((n,i)=>row((i+1)+'. '+n,i<S.camp?'Sudah ditaklukkan':i===S.camp?'Siap diserang':'Terkunci',`<button data-a="go" data-v="campaign:${i}" ${i>S.camp?'disabled':''}>${T('Serang')}</button>`)).join(''));
  if(name==='armory')h=wrap(T('Gudang Senjata'),`<div>Poin upgrade: <b>${S.pts}</b></div>`+Object.entries(UPS).map(([k,[t,d]])=>{const l=S.up[k],c=1+(l/2|0);return row(t+' Lv '+l+'/5',d,`<button data-a="up" data-v="${k}" ${l>=5||S.pts<c?'disabled':''}>${l>=5?'Maks':c+' poin'}</button>`)}).join(''));
@@ -459,7 +469,7 @@ function show(name){
 function buildHud(){
  $('#units').innerHTML=Object.entries(U).map(([k,u])=>`<button data-u="${k}">${u.n}<b>${u.c}${u.m?' +'+u.m+'◇':''}</b></button>`).join('');
  $('#orders').innerHTML=[['garrison','Bertahan'],['hold','Tahan'],['attack','Serang']].map(([k,n])=>`<button data-o="${k}" class="${G.order===k?'on':''}">${T(n)}</button>`).join('')+`<button data-q="1">${T('Menyerah')}</button>`;
- $('#spells').innerHTML=Object.entries(G.pvp?{}:SPELLS).map(([k,[n]])=>S.spell[k]?`<button data-c="${k}">${n} ×${S.spell[k]}</button>`:'').join('')+`<button data-p="1">${T('Jeda')}</button>`;
+ $('#spells').innerHTML=Object.entries(G.pvp||G.mode==='xtreme'?{}:SPELLS).map(([k,[n]])=>S.spell[k]?`<button data-c="${k}">${n} ×${S.spell[k]}</button>`:'').join('')+`<button data-p="1">${T('Jeda')}</button>`;
 }
 let hudT='';
 function hud(){
@@ -501,7 +511,8 @@ cv.addEventListener('pointerup',e=>{
  if(G&&drag&&!drag.moved&&!paused&&!G.over){
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/sc+cam,y=(e.clientY-r.top-oy)/sc;
   let best=null,bd=34;for(const u of G.units)if(u.team>0&&!u.hidden&&u.k!=='minion'){const uy=u.tower?GY-148:GY+u.lane;const d=Math.abs(u.x-x);if(d<bd&&y<uy+20&&y>uy-(u.k==='giant'?160:80)){bd=d;best=u}}
-  if(best)possess(best);
+  if(S.debug&&!G.pvp&&Math.abs(x-MYBASE)<60&&y<GY&&y>GY-215&&(!best||y<GY-90))debugMenu();
+  else if(best)possess(best);
  }drag=null});
 cv.addEventListener('pointercancel',()=>drag=null);
 const keys={};

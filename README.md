@@ -25,3 +25,6 @@ Ubah `src/game.html`, lalu jalankan `npm run build` (hasil di `dist/index.html`)
 - **Online**: pertandingan diteruskan lewat server MQTT publik gratis (EMQX / HiveMQ). Tanpa jaminan selalu aktif, dan pesan di sana tidak terenkripsi antar pemain, jadi jangan pakai foto pribadi.
 - **LAN**: satu HP menyalakan hotspot, lalu "Host Player". Teman menyambung ke hotspot itu, memasukkan IP host, lalu "Join Player". Port 8765.
 - **Play with Bot**: tanpa internet.
+
+## Secret mode
+Ketuk tulisan "Perang Patung" di menu utama 5 kali. Aktifkan Debug mode, lalu saat bermain ketuk patungmu.

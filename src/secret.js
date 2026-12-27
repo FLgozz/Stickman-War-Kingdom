@@ -1,0 +1,63 @@
+
+/* ---------- Secret mode: debug dan kode angka ---------- */
+const CODES={
+ '2009':'https://youtu.be/dQw4w9WgXcQ?is=eWaKMxPLBacwkXWG',
+ '2931':'https://youtu.be/VpWO1TbrP20?is=R9tSoNyrLMvgwX8H',
+ '6677':'https://youtu.be/sPAYl6Y2krc?is=z-yskyOVmMYNQTwA',
+ '6666':'https://watchbutdonotlearn.github.io/',
+ '1998':'https://youtu.be/Qgkq2iOzYzI?is=H9j75_ljvnPr3uxk',
+ '1000':'https://youtu.be/i3EFT4SZPo0?is=UBLdKZWyJdMV7Oo0',
+ '4545':'https://youtu.be/MDYplmzCs1w?is=U23CfuabHthcQOb5'};
+let secretEl=null,wasPaused=false,taps=0,tapAt=0,linkTimer=0;
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;$('#app').appendChild(d);setTimeout(()=>d.remove(),2800)}
+function overlay(html,cls){
+ if(!secretEl){wasPaused=paused;secretEl=document.createElement('div');secretEl.id='secret';$('#app').appendChild(secretEl)}
+ if(G)paused=true;
+ secretEl.className=cls||'';secretEl.innerHTML=html;
+}
+function closeSecret(){clearTimeout(linkTimer);if(!secretEl)return;secretEl.remove();secretEl=null;paused=wasPaused}
+const box=(title,body)=>overlay(`<div class="panel"><h2>${title}</h2>${body}<button data-x="close">Tutup</button></div>`);
+const codeForm=()=>`<div class="row"><label for="code">Code</label><span style="display:flex;gap:6px;justify-content:flex-end"><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button data-x="code">OK</button></span></div>`;
+const toggle=(k,label,on)=>`<div class="row"><span><b>${label}</b></span><button data-x="${k}" class="${on?'on':''}">${on?'AKTIF':'MATI'}</button></div>`;
+function secretPanel(){box('Secret mode',toggle('debug','Debug mode',S.debug)+'<small>Saat bermain, ketuk patungmu untuk membuka menu debug.</small>'+codeForm())}
+function debugMenu(){
+ const c=G.cheat;
+ box('Debug mode',toggle('god','Darah tak terbatas',c.god)+toggle('rich','Emas &amp; mana tak terbatas',c.rich)+toggle('nopop','Populasi tanpa batas',c.nopop)+toggle('freeze','Bekukan musuh',c.freeze)+
+ `<div style="display:flex;flex-wrap:wrap;gap:6px"><button data-x="kill">Habisi musuh</button><button data-x="win">Menang sekarang</button><button data-x="gems">+1000 Gems</button><button data-x="all">Buka semua level</button></div>`+codeForm());
+}
+function cheats(){
+ const c=G.cheat;
+ if(c.rich){G.gold=99999;G.mana=99999}
+ if(c.god){G.my.hp=G.my.max;for(const u of G.units)if(u.team>0)u.hp=u.max}
+ if(c.freeze)for(const u of G.units)if(u.team<0)u.stun=.2;
+}
+function openLink(url){
+ box('Membuka link',`<a href="${url}" target="_blank" rel="noopener">${url}</a><small>Kalau tidak terbuka otomatis, ketuk link di atas.</small>`);
+ if(window.Capacitor?.isNativePlatform?.())location.href=url;else window.open(url,'_blank','noopener');
+}
+function runCode(v){
+ if(v==='2026'){overlay('<div>Thanks for playing!</div>','black');const t=Date.now();secretEl.onclick=()=>{if(Date.now()-t>2500){closeSecret();show('title')}};return}
+ if(v==='2019'){S.xtreme=true;save();closeSecret();toast('Mode XTREME muncul di menu utama!');if(!G)show('title');return}
+ if(v==='4545'){overlay('<div>Ngapain cari ini? Cari yang lain!</div>','black');linkTimer=setTimeout(()=>openLink(CODES[v]),2500);return}
+ if(CODES[v])return openLink(CODES[v]);
+ toast('Kode salah');
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('.logo')){
+  const now=Date.now();taps=now-tapAt<3000?taps+1:1;tapAt=now;
+  if(taps>=5){taps=0;audio();sfx.coin();toast('Anda sudah membuka Secret mode');if(!S.secret){S.secret=true;save();show('title')}else secretPanel()}
+  return;
+ }
+ const b=e.target.closest('[data-x]');if(!b)return;
+ const a=b.dataset.x;
+ if(a==='panel')return secretPanel();
+ if(a==='close')return closeSecret();
+ if(a==='code')return runCode($('#code').value.trim());
+ if(a==='debug'){S.debug=!S.debug;save();return secretPanel()}
+ if(!G||G.pvp)return;
+ if(['god','rich','nopop','freeze'].includes(a)){G.cheat[a]=!G.cheat[a];cheats();return debugMenu()}
+ if(a==='gems'){S.gems+=1000;save();return toast('+1000 Gems')}
+ if(a==='all'){S.camp=5;S.tour=2;save();return toast('Semua level terbuka')}
+ if(a==='kill'){for(const u of G.units)if(u.team<0)u.hp=0;G.spawnQ=[];return closeSecret()}
+ if(a==='win'){closeSecret();paused=false;end(true)}
+});

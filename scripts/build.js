@@ -7,7 +7,7 @@ for (const f of fs.readdirSync('assets/sounds'))
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8'));
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8'));
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n' + page);

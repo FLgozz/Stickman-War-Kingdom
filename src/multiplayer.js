@@ -185,7 +185,7 @@ function countdown(){
 function startPvp(){
  newGame('tour',0);
  const side2=()=>({gold:250,mana:0,order:'hold',mines:[{x:310,w:[]},{x:400,w:[]}],hero:null,joy:0});
- Object.assign(G,{mode:'pvp',pvp:true,guest:!MP.hosting,e:side2(),units:[],dead:[],mines:[{x:310,w:[]},{x:400,w:[]}],gold:250,mana:0,my:{hp:2500,max:2500},foe:{hp:2500,max:2500},foeName:MP.foe.name,av:safeAv(MP.foe.av),sync:0,botT:3,heard:Date.now()});
+ Object.assign(G,{mode:'pvp',pvp:true,guest:!MP.hosting,e:side2(),units:[],dead:[],mines:[{x:310,w:[]},{x:400,w:[]}],gold:250,mana:0,my:{hp:4500,max:4500},foe:{hp:4500,max:4500},cheat:{},foeName:MP.foe.name,av:safeAv(MP.foe.av),sync:0,botT:3,heard:Date.now()});
  MP.heard=Date.now();clearInterval(MP.timer);
  if(G.guest){MP.timer=setInterval(()=>{if(net)net.send({t:'c',a:'joy',v:joy});if(Date.now()-MP.heard>10000)lost()},150)}
  else for(const t of [1,-1]){spawn('miner',t);spawn('miner',t);spawn('sword',t)}
