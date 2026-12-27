@@ -4,11 +4,15 @@ const logo = 'data:image/jpeg;base64,' + fs.readFileSync('assets/logo.jpg').toSt
 const sounds = {};
 for (const f of fs.readdirSync('assets/sounds'))
   if (f.endsWith('.mp3')) sounds[f.slice(0, -4)] = fs.readFileSync('assets/sounds/' + f).toString('base64');
+const hasSong = fs.existsSync('assets/music/battle.mp3');
+const music = fs.readFileSync('src/music.js', 'utf8').replace('__SONG__', hasSong ? 'battle.mp3' : '');
+fs.mkdirSync('dist', { recursive: true });
+if (hasSong) fs.copyFileSync('assets/music/battle.mp3', 'dist/battle.mp3');
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8'));
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');

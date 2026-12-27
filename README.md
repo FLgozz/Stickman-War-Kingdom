@@ -26,5 +26,8 @@ Ubah `src/game.html`, lalu jalankan `npm run build` (hasil di `dist/index.html`)
 - **LAN**: satu HP menyalakan hotspot, lalu "Host Player". Teman menyambung ke hotspot itu, memasukkan IP host, lalu "Join Player". Port 8765.
 - **Play with Bot**: tanpa internet.
 
+## Lagu pertandingan
+Saat pertandingan, lagu diputar lewat pemutar YouTube (perlu internet). Bisa dimatikan di Pengaturan. Kalau ada `assets/music/battle.mp3`, file itu yang dipakai dan bisa offline.
+
 ## Secret mode
 Ketuk tulisan "Perang Patung" di menu utama 5 kali. Aktifkan Debug mode, lalu saat bermain ketuk patungmu.

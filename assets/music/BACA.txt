@@ -1,0 +1,2 @@
+Opsional: taruh file lagu bernama battle.mp3 di sini (hanya lagu yang boleh Anda pakai).
+Lagu itu menggantikan pemutar YouTube dan bisa diputar offline.
