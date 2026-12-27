@@ -24,8 +24,8 @@ button.on{border-color:var(--gold);color:var(--gold)}
 @media(prefers-reduced-motion:reduce){#intro *{animation:none!important}}
 .logo{font:900 clamp(34px,min(11vw,14vh),76px)/.95 var(--disp);text-align:center;margin:44px 0 0;background:repeating-linear-gradient(112deg,transparent 0 37px,#3b3430 37px 39px,transparent 39px 71px),linear-gradient(#fff6de,#b9ab93 45%,#6d6258 55%,#d8c7a4);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #1a1012) drop-shadow(0 0 16px #ff6a2a99)}
 .sub{letter-spacing:.25em;color:var(--gold);font-size:12px;text-transform:uppercase;margin:4px 0 0}
-.menu{margin:auto;display:grid;gap:9px;width:min(250px,100%);padding:10px 0}
-.menu button{font-size:17px;padding:11px;text-transform:uppercase;letter-spacing:.08em}
+.menu{margin:auto;display:grid;gap:7px;width:min(250px,100%);padding:8px 0}
+.menu button{font-size:16px;padding:8px;text-transform:uppercase;letter-spacing:.08em}
 .menu button:first-child{background:linear-gradient(#e8473a,#8f1d18);border-color:var(--gold)}
 .gems{position:absolute;top:10px;right:14px;background:var(--panel);border:2px solid var(--line);border-radius:99px;padding:5px 14px;color:var(--mana);font-weight:700;z-index:3}
 #gear{position:absolute;bottom:12px;right:14px;font-size:22px}
@@ -71,7 +71,8 @@ select,input[type=range]{font:500 14px var(--ui);background:#222842;color:var(--
 </div>
 </div>
 <script>
-const $=s=>document.querySelector(s), cv=$('#cv'), g=cv.getContext('2d'), ui=$('#ui');
+const $=s=>document.querySelector(s), cv=$('#cv'), ui=$('#ui');
+let g=cv.getContext('2d');
 const R=Math.random, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), WORLD=2600, GY=360, MYBASE=150, FOEBASE=WORLD-150;
 
 /* ---------- simpanan ---------- */
@@ -109,11 +110,12 @@ const E={
  toad:{hp:95,dmg:15,rg:220,sp:38,cd:2,gold:24},
  brute:{hp:1500,dmg:55,rg:80,sp:24,cd:2.4,gold:220,mana:80}};
 const SKINS={none:['Asli','Tanpa efek',0],fire:['Bara','Serangan membakar 3 detik',60],ice:['Beku','Serangan memperlambat musuh',60],vamp:['Vampir','Menyedot darah dari serangan',90]};
+const NOUP={dmg:0,hp:0,statue:0,mine:0};
 const SPELLS={meteor:['Meteor','220 kerusakan ke semua monster di layar',30],heal:['Penyembuhan','Pulihkan seluruh pasukan',20],freeze:['Badai Es','Bekukan semua monster 5 detik',25]};
 const UPS={dmg:['Kekuatan serangan','+10% per level'],hp:['Darah pasukan','+10% per level'],statue:['HP patung','+15% per level'],mine:['Kecepatan tambang','+12% per level']};
 
 /* ---------- pertandingan ---------- */
-let G=null, paused=false, cam=0, screen='title', W=0,H=0,sc=1,oy=0,clock=0;
+let G=null, uid=0, paused=false, cam=0, screen='title', W=0,H=0,sc=1,oy=0,clock=0;
 function newGame(mode,lvl){
  const hard=mode==='campaign'?1+lvl*.18:mode==='tour'?[1,1.3,1.65][lvl]:1;
  const hp=2000*(1+.15*S.up.statue), ehp=mode==='endless'?Infinity:2200*hard;
@@ -123,27 +125,31 @@ function newGame(mode,lvl){
  spawn('miner');spawn('miner');spawn('sword');
  say(mode==='endless'?'Bertahanlah selama mungkin':'Hancurkan patung monster!');buildHud();
 }
+const side=t=>t>0?G:G.e, army=t=>t>0||!!G.pvp, mx=(t,x)=>t>0?x:WORLD-x;
 function say(s){G.msg=s;G.msgT=2.5}
-const pop=()=>G.units.reduce((a,u)=>a+(u.team>0&&U[u.k]?U[u.k].pop:0),0);
+const pop=(t=1)=>G.units.reduce((a,u)=>a+(u.team===t&&U[u.k]?U[u.k].pop:0),0);
 function spawn(k,team=1,x){
- const mine=team>0, b=mine&&U[k]?U[k]:E[k], skin=mine?S.skin[k]||'none':'none';
- const mh=b.hp*(mine?1+.1*S.up.hp:(k==='minion'?1:G.hard*(1+.07*G.wave)));
- const u={k,team,x:x??(mine?MYBASE+20:FOEBASE-20),lane:R()*26-13,y:0,vy:0,hp:mh,max:mh,
-  dmg:b.dmg*(mine?1+.1*S.up.dmg:G.hard*(1+.05*G.wave)),rg:b.rg,sp:b.sp*(mine?1:1+Math.min(.5,.02*G.wave)),cd:b.cd,t:0,anim:R()*6,swing:0,slow:0,stun:0,burn:0,kb:0,skin,face:team,carry:0,state:'go',skill:3,life:k==='minion'?18:Infinity};
- if(k==='miner'&&mine){const m=G.mines.find(m=>m.w.length<2);if(m){u.mine=m;m.w.push(u)}}
+ const mine=army(team), up=G.pvp?NOUP:S.up, b=mine&&U[k]?U[k]:E[k], skin=mine&&!G.pvp?S.skin[k]||'none':'none';
+ const mh=b.hp*(mine?1+.1*up.hp:(k==='minion'?1:G.hard*(1+.07*G.wave)));
+ const u={id:++uid,k,team,x:x??(mine?mx(team,MYBASE+20):FOEBASE-20),lane:R()*26-13,y:0,vy:0,hp:mh,max:mh,
+  dmg:b.dmg*(mine?1+.1*up.dmg:G.hard*(1+.05*G.wave)),rg:b.rg,sp:b.sp*(mine?1:1+Math.min(.5,.02*G.wave)),cd:b.cd,t:0,anim:R()*6,swing:0,slow:0,stun:0,burn:0,kb:0,skin,face:team,carry:0,state:'go',skill:3,life:k==='minion'?18:Infinity};
+ if(k==='miner'&&mine){const m=side(team).mines.find(m=>m.w.length<2);if(m){u.mine=m;m.w.push(u)}}
  G.units.push(u);return u;
 }
-function buy(k){
- if(!G||G.over||paused)return;const b=U[k];
- if(pop()+b.pop>50)return say('Populasi penuh');
- if(k==='miner'&&G.mines.every(m=>m.w.length>=2))return say('Semua tambang sudah penuh');
- if(G.gold<b.c||G.mana<b.m)return say(G.gold<b.c?'Emas kurang':'Mana kurang (kalahkan monster)');
- G.gold-=b.c;G.mana-=b.m;sfx.click();spawn(k);play({sword:'pedang',archer:'pemanah',mage:'penyihir'}[k]);
+function buy(k,team=1){
+ if(!G||G.over||paused)return;
+ if(G.guest){net.send({t:'c',a:'buy',k});sfx.click();play({sword:'pedang',archer:'pemanah',mage:'penyihir'}[k]);return}
+ const b=U[k],w=side(team),tell=m=>{if(team>0)say(m)};
+ if(pop(team)+b.pop>50)return tell('Populasi penuh');
+ if(k==='miner'&&w.mines.every(m=>m.w.length>=2))return tell('Semua tambang sudah penuh');
+ if(w.gold<b.c||w.mana<b.m)return tell(w.gold<b.c?'Emas kurang':'Mana kurang (kalahkan musuh)');
+ w.gold-=b.c;w.mana-=b.m;spawn(k,team);
+ if(team>0){sfx.click();play({sword:'pedang',archer:'pemanah',mage:'penyihir'}[k])}
 }
 function hurt(t,d,src){
  if(t.statue){if(G.over)return;t.statue.hp-=d;sfx.hit();return}
- if(t.team>0&&G.order==='garrison'&&t.x<MYBASE+30)d*=.4;
- if(t.k==='spear'&&t.team>0)d*=.75;
+ if(army(t.team)&&side(t.team).order==='garrison'&&mx(t.team,t.x)<MYBASE+30)d*=.4;
+ if(t.k==='spear')d*=.75;
  t.hp-=d;t.flash=.1;sfx.hit();
  if(src&&src.skin==='fire')t.burn=3;
  if(src&&src.skin==='ice')t.slow=2.5;
@@ -156,8 +162,8 @@ function area(x,r,team,d,kb,src){
 }
 function shoot(u,tx,type,d){G.shots.push({x:u.x,y:GY-(u.tower?150:38)+u.y,sx:u.x,sy:GY-(u.tower?150:38),tx,type,d,team:u.team,src:u,p:0,dur:Math.max(.2,Math.abs(tx-u.x)/480)})}
 function attack(u,t){
- const mult=u===G.hero?1.6:1, d=u.dmg*mult, tx=t.statue?t.x:t.x;
- u.t=u.cd*(u===G.hero?.7:1);u.swing=.3;
+ const isHero=army(u.team)&&side(u.team).hero===u, mult=isHero?1.6:1, d=u.dmg*mult, tx=t.statue?t.x:t.x;
+ u.t=u.cd*(isHero?.7:1);u.swing=.3;
  if(u.k==='archer')shoot(u,tx,'arrow',d);
  else if(u.k==='toad')shoot(u,tx,'venom',d);
  else if(u.k==='mage')shoot(u,tx,'orb',d);
@@ -166,7 +172,7 @@ function attack(u,t){
 }
 function nearest(u,range){
  let best=null,bd=range;
- for(const t of G.units)if(t.team!==u.team&&t.hp>0){const d=Math.abs(t.x-u.x);if(d<bd&&!(t.team>0&&t.hidden)){bd=d;best=t}}
+ for(const t of G.units)if(t.team!==u.team&&t.hp>0){const d=Math.abs(t.x-u.x);if(d<bd&&!t.hidden){bd=d;best=t}}
  const sx=u.team>0?FOEBASE:MYBASE, st=u.team>0?G.foe:G.my, d=Math.abs(sx-u.x)-30;
  if(d<bd&&st.hp!==Infinity)best={statue:st,x:sx};
  return best;
@@ -175,42 +181,44 @@ const reach=(u,t)=>Math.abs(t.x-u.x)-(t.statue?30:t.k==='brute'||t.k==='giant'?2
 function step(u,tx,dt){const d=tx-u.x;if(Math.abs(d)<3)return false;u.mv=.12;u.face=Math.sign(d);u.x+=u.face*Math.min(Math.abs(d),u.sp*dt*(u.slow>0?.45:1));u.anim+=dt*u.sp/9;return true}
 
 function think(u,dt,slot){
+ const t_=u.team, w=army(t_)?side(t_):null, M=x=>mx(t_,x), order=w?w.order:'attack', up=G.pvp?NOUP:S.up;
  if(u.mine){
-  const danger=G.units.some(t=>t.team<0&&Math.abs(t.x-u.x)<150);
+  const danger=G.units.some(t=>t.team!==t_&&Math.abs(t.x-u.x)<150);
   u.hidden=false;
-  if(danger||G.order==='garrison'){if(!step(u,MYBASE-60,dt))u.hidden=true;return}
-  if(u.state==='go'){if(!step(u,u.mine.x+(u.mine.w.indexOf(u)?18:-18),dt)){u.state='dig';u.dig=3.2/(1+.12*S.up.mine)}}
-  else if(u.state==='dig'){u.face=1;u.swing=(u.anim+=dt*6)%2<1?.2:0;if((u.dig-=dt)<=0){u.state='back';u.carry=30}}
-  else if(!step(u,MYBASE+10,dt)){G.gold+=u.carry;u.carry=0;u.state='go';sfx.coin()}
+  if(danger||order==='garrison'){if(!step(u,M(MYBASE-60),dt))u.hidden=true;return}
+  if(u.state==='go'){if(!step(u,M(u.mine.x)+(u.mine.w.indexOf(u)?18:-18),dt)){u.state='dig';u.dig=3.2/(1+.12*up.mine)}}
+  else if(u.state==='dig'){u.face=t_;u.swing=(u.anim+=dt*6)%2<1?.2:0;if((u.dig-=dt)<=0){u.state='back';u.carry=30}}
+  else if(!step(u,M(MYBASE+10),dt)){w.gold+=u.carry;u.carry=0;u.state='go';if(t_>0)sfx.coin()}
   return;
  }
  u.tower=false;
- if(u.k==='archer'&&u.team>0&&G.order==='garrison'){
-  if(!step(u,MYBASE-55+(slot%3)*16,dt)){u.tower=true;u.face=1;const t=nearest(u,430);if(t&&u.t<=0){u.t=u.cd;shoot(u,t.x,'arrow',u.dmg)}}
+ if(u.k==='archer'&&w&&order==='garrison'){
+  if(!step(u,M(MYBASE-55+(slot%3)*16),dt)){u.tower=true;u.face=t_;const t=nearest(u,430);if(t&&u.t<=0){u.t=u.cd;shoot(u,t.x,'arrow',u.dmg)}}
   return;
  }
- const free=u.team<0||G.order==='attack'||u.k==='minion';
- let look=free?Math.max(u.rg,300):u.rg+(G.order==='hold'?80:0);
- const t=G.order==='garrison'&&u.team>0&&u.k!=='minion'?null:nearest(u,look);
- if(u.k==='mage'&&u.team>0&&(u.skill-=dt)<=0&&t){u.skill=11;for(let i=0;i<2;i++)spawn('minion',1,u.x+20+i*18);G.fx.push({x:u.x+30,r:36,t:.4})}
+ const free=!w||order==='attack'||u.k==='minion';
+ let look=free?Math.max(u.rg,300):u.rg+(order==='hold'?80:0);
+ const t=order==='garrison'&&w&&u.k!=='minion'?null:nearest(u,look);
+ if(u.k==='mage'&&w&&(u.skill-=dt)<=0&&t){u.skill=11;for(let i=0;i<2;i++)spawn('minion',t_,u.x+t_*(20+i*18));G.fx.push({x:u.x+30,r:36,t:.4})}
  if(t&&reach(u,t)){u.face=Math.sign(t.x-u.x)||u.team;if(u.t<=0)attack(u,t);return}
  if(u.k==='spear'&&t&&!t.statue&&(u.skill-=dt)<=0&&Math.abs(t.x-u.x)<230){u.skill=7;shoot(u,t.x,'spear',u.dmg*2)}
- if(u.team<0){step(u,t?t.x:MYBASE,dt);return}
+ if(!w){step(u,t?t.x:MYBASE,dt);return}
  const back=u.k==='archer'?110:u.k==='mage'?160:0, row=(slot%6)*17;
- if(t&&!t.statue&&G.order!=='garrison')step(u,t.x,dt);
- else if(G.order==='attack'||u.k==='minion')step(u,FOEBASE-40-row*.3,dt);
- else if(G.order==='hold')step(u,(u.k==='spear'||u.k==='giant'?660:u.k==='sword'?610:640-back)-row,dt);
- else step(u,MYBASE-80+row*.4,dt);
+ if(t&&!t.statue&&order!=='garrison')step(u,t.x,dt);
+ else if(order==='attack'||u.k==='minion')step(u,M(FOEBASE-40-row*.3),dt);
+ else if(order==='hold')step(u,M((u.k==='spear'||u.k==='giant'?660:u.k==='sword'?610:640-back)-row),dt);
+ else step(u,M(MYBASE-80+row*.4),dt);
 }
 function heroMove(u,dt){
  u.tower=false;u.hidden=false;
- const dir=clamp(joy+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),-1,1);
- if(Math.abs(dir)>.15){u.mv=.12;u.face=Math.sign(dir);u.x=clamp(u.x+dir*u.sp*1.5*dt,60,FOEBASE-35);u.anim+=dt*u.sp/6}
- if(G.order==='garrison'&&u.x<MYBASE)u.x=Math.max(u.x,70);
- cam=u.x-W/sc*.4;
+ const me=u.team>0, raw=me?joy+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0):-G.e.joy, dir=clamp(raw,-1,1);
+ if(Math.abs(dir)>.15){u.mv=.12;u.face=Math.sign(dir);u.x=mx(u.team,clamp(mx(u.team,u.x+dir*u.sp*1.5*dt),60,FOEBASE-35));u.anim+=dt*u.sp/6}
+ if(me)cam=u.x-W/sc*.4;
 }
-function heroAct(a){
- const u=G&&G.hero;if(!u||paused||G.over)return;
+function heroAct(a,team=1){
+ if(!G||paused||G.over)return;
+ if(G.guest){if(G.hero){net.send({t:'c',a:'act',x:a});if(a==='out')release()}return}
+ const w=side(team),u=w.hero;if(!u)return;
  if(a==='jump'&&u.y===0)u.vy=-330;
  if(a==='hit'&&u.t<=0){
   const t=nearest(u,u.rg+60);
@@ -219,13 +227,13 @@ function heroAct(a){
  }
  if(a==='skill'&&u.skill<=0){
   if(u.k==='spear'){shoot(u,u.x+u.face*240,'spear',u.dmg*3);u.skill=4}
-  if(u.k==='mage'){for(let i=0;i<2;i++)spawn('minion',1,u.x+u.face*(25+i*18));u.skill=8}
+  if(u.k==='mage'){for(let i=0;i<2;i++)spawn('minion',u.team,u.x+u.face*(25+i*18));u.skill=8}
  }
- if(a==='out')release();
+ if(a==='out'){if(team>0)release();else w.hero=null}
 }
 function release(){G.hero=null;joy=0;$('#knob').style.left=$('#knob').style.top='32px';$('#pad').hidden=$('#acts').hidden=true;$('#cam').hidden=false}
 function possess(u){
- G.hero=u;sfx.click();$('#pad').hidden=$('#acts').hidden=false;$('#cam').hidden=true;
+ G.hero=u;if(G.guest)net.send({t:'c',a:'hero',id:u.id});sfx.click();$('#pad').hidden=$('#acts').hidden=false;$('#cam').hidden=true;
  const a=[['out','Lepas'],['jump','Lompat'],['hit','Pukul']];if(u.k==='spear')a.splice(1,0,['skill','Lempar']);if(u.k==='mage')a.splice(1,0,['skill','Panggil']);
  $('#acts').innerHTML=a.map(([k,n])=>`<button data-h="${k}">${T(n)}</button>`).join('');
  say(U[u.k].n+' dikendalikan: serangan +60%');
@@ -250,6 +258,7 @@ function wave(){
 }
 function end(win){
  G.over=true;release();
+ if(G.pvp)return mpEnd(win);
  let gems=0,pts=0;
  if(G.mode==='endless'){S.best=Math.max(S.best,G.wave);gems=G.wave*4;pts=G.wave/3|0}
  else if(win){gems=40+G.lvl*15;pts=2;if(G.mode==='campaign')S.camp=Math.max(S.camp,G.lvl+1);else S.tour=Math.max(S.tour,G.lvl+1)}
@@ -259,8 +268,9 @@ function end(win){
 }
 function update(dt){
  if(G.over)return;
- G.gold+=dt*3;if(G.msgT>0)G.msgT-=dt;
- if((G.next-=dt)<=0)wave();
+ if(G.msgT>0)G.msgT-=dt;
+ if(G.pvp){if(!mpTick(dt))return;for(const w of [G,G.e]){w.gold+=dt*4;w.mana+=dt*1.5}}
+ else{G.gold+=dt*3;if((G.next-=dt)<=0)wave()}
  if(G.spawnQ.length&&(G.spawnT=(G.spawnT||0)-dt)<=0){G.spawnT=.55;spawn(G.spawnQ.shift(),-1)}
  if(G.mode==='tour'&&G.lvl>0){if((G.aiT-=dt)<=0){G.aiT=[0,11,7][G.lvl];G.spawnQ.push(R()<.3?'toad':'shroom');if(G.lvl===2&&R()<.06)G.spawnQ.push('brute')}}
  const slots={};
@@ -269,10 +279,10 @@ function update(dt){
   if(u.burn>0){u.burn-=dt;u.hp-=9*dt}
   u.vy+=900*dt;u.y+=u.vy*dt;if(u.y>0){u.y=0;u.vy=0}
   if(u.kb){u.x=clamp(u.x+u.kb*dt,60,WORLD-60);u.kb*=.9;if(Math.abs(u.kb)<8)u.kb=0}
-  if(u===G.hero){heroMove(u,dt);u.skill-=dt;continue}
+  if(army(u.team)&&side(u.team).hero===u){heroMove(u,dt);u.skill-=dt;continue}
   if(u.stun>0){u.stun-=dt;continue}
-  if(u.team>0)slots[u.k]=(slots[u.k]??-1)+1;
-  think(u,dt,slots[u.k]||0);
+  const sk=u.team+u.k;slots[sk]=(slots[sk]??-1)+1;
+  think(u,dt,slots[sk]);
  }
  for(const s of G.shots){
   s.p+=dt/s.dur;const p=Math.min(1,s.p);
@@ -286,7 +296,8 @@ function update(dt){
  G.shots=G.shots.filter(s=>s.p<1);
  for(const u of G.units)if(u.hp<=0||u.life<=0){
   u.dead=true;(G.dead=G.dead||[]).push({u,t:1.4});
-  if(u.team<0){const b=E[u.k];G.gold+=b.gold||0;const m=b.mana||(R()<.45?10:0);G.mana+=m;G.drops.push({x:u.x,t:1,s:m?'+'+m+' mana':'+'+b.gold,c:m?'#66e0e8':'#ffc43d'})}
+  if(G.pvp){const w=side(-u.team),c=U[u.k];if(c){w.gold+=c.c*.2|0;w.mana+=8}if(side(u.team).hero===u&&u.team<0)G.e.hero=null}
+  else if(u.team<0){const b=E[u.k];G.gold+=b.gold||0;const m=b.mana||(R()<.45?10:0);G.mana+=m;G.drops.push({x:u.x,t:1,s:m?'+'+m+' mana':'+'+b.gold,c:m?'#66e0e8':'#ffc43d'})}
   if(u.mine)u.mine.w=u.mine.w.filter(w=>w!==u);
   if(u===G.hero)release();
  }
@@ -329,7 +340,7 @@ function ik(x0,y0,x1,y1,l1,l2,dir){
 function stroke(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
 function soldier(u,sil){
  const k=u.k, big=k==='giant'?2.1:k==='minion'?.65:1, moving=u.mv>0, air=u.y<0;
- const ink=sil||'#0b0c14', team=sil||'#1590ff', metal=sil||'#e8edf7', wood=sil||'#9a6432', gold=sil||'#ffc43d';
+ const ink=sil||'#0b0c14', team=sil||(u.team<0?'#e8372f':'#1590ff'), metal=sil||'#e8edf7', wood=sil||'#9a6432', gold=sil||'#ffc43d';
  const rim=sil?null:u.flash>0?'#ffffff':({fire:'#ff7a2a',ice:'#8fe6ff',vamp:'#e0305a'}[u.skin]||'#ffe3c0b0');
  const ph=u.anim, bob=moving?Math.abs(Math.sin(ph))*2.5:Math.sin(clock*2.6+(u.lane||0))*.9;
  let p=u.swing>0?1-u.swing/.3:-1;
@@ -393,7 +404,7 @@ function drawUnit(u){
  const y=u.tower?GY-148:GY+u.lane+u.y;
  g.save();g.translate(u.x,y);
  if(u===G.hero)P([[-8,-104],[8,-104],[0,-92]],'#ffc43d');
- if(u.team>0)soldier(u);else monster(u);
+ if(army(u.team))soldier(u);else monster(u);
  if(u.stun>0||u.slow>0){g.globalAlpha=.35;C(0,-28,24,'#9fe4ff');g.globalAlpha=1}
  if(u.burn>0)C(Math.sin(clock*20)*8,-20-(clock*40%20),4,'#ff8a2a');
  if(u.hp<u.max){const h=u.k==='brute'?-128:u.k==='giant'?-184:-90;B(-16,h,32,4,'#000a');B(-16,h,32*Math.max(0,u.hp/u.max),4,u.team>0?'#5fe06a':'#ff5348')}
@@ -408,10 +419,11 @@ function drawBattle(){
  /* menara & patung */
  B(40,GY-140,88,140,'#3b4058');for(let i=0;i<4;i++)B(40+i*25,GY-154,14,16,'#3b4058');B(64,GY-50,34,50,'#14111c');B(84,GY-196,3,44,'#8a5a30');P([[87,GY-196],[120,GY-186],[87,GY-176]],'#1590ff');
  B(FOEBASE+25,GY-120,100,120,'#2e1c33');P([[FOEBASE+25,GY-120],[FOEBASE+75,GY-185],[FOEBASE+125,GY-120]],'#3a2240');C(FOEBASE+75,GY-60,28,'#ff5a3c55');
+ if(G.pvp)drawFlags();
  statue(MYBASE,true,G.my.hp/G.my.max);statue(FOEBASE,false,G.foe.hp/G.foe.max);
  for(const [s,x] of [[G.my,MYBASE],[G.foe,FOEBASE]]){B(x-45,GY-210,90,8,'#000b');B(x-45,GY-210,90*(s.hp===Infinity?1:Math.max(0,s.hp/s.max)),8,x===MYBASE?'#1590ff':'#e8372f')}
  for(const m of G.mines){P([[m.x-26,GY],[m.x-14,GY-26],[m.x+4,GY-18],[m.x+16,GY-30],[m.x+28,GY]],'#57495a');C(m.x-9,GY-14,5,'#ffc43d');C(m.x+12,GY-17,6,'#ffc43d');C(m.x+2,GY-6,4,'#ffe18a')}
- for(const c of G.dead||[]){const u=c.u,f=Math.min(1,(1.4-c.t)*2.5);g.save();g.globalAlpha=Math.min(1,c.t*1.6);g.translate(u.x,GY+u.lane);g.rotate(-u.face*f*f*1.5);u.swing=0;u.mv=0;u.team>0?soldier(u):monster(u);g.restore()}
+ for(const c of G.dead||[]){const u=c.u,f=Math.min(1,(1.4-c.t)*2.5);g.save();g.globalAlpha=Math.min(1,c.t*1.6);g.translate(u.x,GY+u.lane);g.rotate(-u.face*f*f*1.5);u.swing=0;u.mv=0;army(u.team)?soldier(u):monster(u);g.restore()}
  [...G.units].sort((a,b)=>a.lane-b.lane).forEach(drawUnit);
  for(const s of G.shots){if(s.type==='orb')C(s.x,s.y,8,'#66e0e8');else if(s.type==='venom')C(s.x,s.y,6,'#c8ff4a');else{const d=Math.sign(s.tx-s.sx)*(s.type==='spear'?22:12);L(s.x-d,s.y,s.x+d,s.y,'#f6f1e2',s.type==='spear'?4:2)}}
  for(const f of G.fx){g.globalAlpha=Math.min(1,f.t*3);C(f.x,GY-20,f.r*(1-f.t),'#ffd27a');g.globalAlpha=1}
@@ -428,12 +440,13 @@ function drawTitle(){
 
 /* ---------- layar ---------- */
 function show(name){
+ if(name==='title')mpLeave();
  screen=name;G=null;$('#hud').hidden=true;
  const gems=`<div class="gems">◆ ${S.gems} Gems</div>`;
  const wrap=(h,body)=>`<div class="scr">${gems}<div class="panel" style="margin-top:48px"><h2>${h}</h2>${body}<button data-a="title">${T('Kembali')}</button></div></div>`;
  const row=(t,d,btn)=>`<div class="row"><span><b>${t}</b><small>${d}</small></span>${btn}</div>`;
  let h='';
- if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}</div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
+ if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}<button data-m="menu">Multiplayer</button></div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
  if(name==='play')h=wrap(T('Main'),row('Campaign','Taklukkan 5 wilayah',`<button data-a="map">Peta</button>`)+row('Endless Survival','Rekor gelombang: '+S.best,`<button data-a="go" data-v="endless:0">${T('Main')}</button>`)+row('Tournament','Lawan AI bertingkat',['Perunggu','Perak','Emas'].map((n,i)=>`<button data-a="go" data-v="tour:${i}" ${i>S.tour?'disabled':''}>${n}</button>`).join('')));
  if(name==='map')h=wrap('Peta Wilayah',['Lembah Jamur','Rawa Racun','Hutan Bara','Tebing Kelam','Takhta Gerhana'].map((n,i)=>row((i+1)+'. '+n,i<S.camp?'Sudah ditaklukkan':i===S.camp?'Siap diserang':'Terkunci',`<button data-a="go" data-v="campaign:${i}" ${i>S.camp?'disabled':''}>${T('Serang')}</button>`)).join(''));
  if(name==='armory')h=wrap(T('Gudang Senjata'),`<div>Poin upgrade: <b>${S.pts}</b></div>`+Object.entries(UPS).map(([k,[t,d]])=>{const l=S.up[k],c=1+(l/2|0);return row(t+' Lv '+l+'/5',d,`<button data-a="up" data-v="${k}" ${l>=5||S.pts<c?'disabled':''}>${l>=5?'Maks':c+' poin'}</button>`)}).join(''));
@@ -446,11 +459,11 @@ function show(name){
 function buildHud(){
  $('#units').innerHTML=Object.entries(U).map(([k,u])=>`<button data-u="${k}">${u.n}<b>${u.c}${u.m?' +'+u.m+'◇':''}</b></button>`).join('');
  $('#orders').innerHTML=[['garrison','Bertahan'],['hold','Tahan'],['attack','Serang']].map(([k,n])=>`<button data-o="${k}" class="${G.order===k?'on':''}">${T(n)}</button>`).join('')+`<button data-q="1">${T('Menyerah')}</button>`;
- $('#spells').innerHTML=Object.entries(SPELLS).map(([k,[n]])=>S.spell[k]?`<button data-c="${k}">${n} ×${S.spell[k]}</button>`:'').join('')+`<button data-p="1">${T('Jeda')}</button>`;
+ $('#spells').innerHTML=Object.entries(G.pvp?{}:SPELLS).map(([k,[n]])=>S.spell[k]?`<button data-c="${k}">${n} ×${S.spell[k]}</button>`:'').join('')+`<button data-p="1">${T('Jeda')}</button>`;
 }
 let hudT='';
 function hud(){
- const h=`<span class="chip" style="color:var(--gold)">● ${G.gold|0}</span><span class="chip" style="color:var(--mana)">◇ ${G.mana|0}</span><span class="chip">Pop ${pop()}/50</span><span class="chip">${T('Gelombang')} ${G.wave} · ${Math.ceil(G.next)}s</span>`;
+ const h=`<span class="chip" style="color:var(--gold)">● ${G.gold|0}</span><span class="chip" style="color:var(--mana)">◇ ${G.mana|0}</span><span class="chip">Pop ${pop()}/50</span><span class="chip">${G.pvp?'VS '+esc(G.foeName):T('Gelombang')+' '+G.wave+' · '+Math.ceil(G.next)+'s'}</span>`;
  if(h!==hudT)$('#res').innerHTML=hudT=h;
  const m=G.msgT>0?G.msg:'';if($('#msg').textContent!==m)$('#msg').textContent=m;
  document.querySelectorAll('[data-u]').forEach(b=>{const u=U[b.dataset.u];b.style.opacity=G.gold>=u.c&&G.mana>=u.m?1:.5});
@@ -462,9 +475,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;audio();const d=b.dataset;
  if(d.u)return buy(d.u);if(d.c)return cast(d.c);if(d.h)return;
  sfx.click();
- if(d.o){G.order=d.o;play({garrison:'defend',attack:'attack'}[d.o]);buildHud();return}
- if(d.q){if(!G||G.over)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T('Yakin?');b.classList.add('on');setTimeout(()=>{delete b.dataset.sure;b.textContent=T('Menyerah');b.classList.remove('on')},2500);return}play('giveup');end(false);return}
- if(d.p){paused=true;ui.innerHTML=`<div class="scr"><div class="panel"><h2>${T('Jeda')}</h2><button data-a="resume">${T('Lanjut')}</button><button data-a="title">${T('Keluar')}</button></div></div>`;return}
+ if(d.o){G.order=d.o;if(G.guest)net.send({t:'c',a:'order',o:d.o});play({garrison:'defend',attack:'attack'}[d.o]);buildHud();return}
+ if(d.q){if(!G||G.over)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T('Yakin?');b.classList.add('on');setTimeout(()=>{delete b.dataset.sure;b.textContent=T('Menyerah');b.classList.remove('on')},2500);return}play('giveup');if(G.guest)net.send({t:'c',a:'surrender'});else end(false);return}
+ if(d.p){paused=!G.pvp;ui.innerHTML=`<div class="scr"><div class="panel"><h2>${T('Jeda')}</h2><button data-a="resume">${T('Lanjut')}</button><button data-a="title">${T('Keluar')}</button></div></div>`;return}
  const a=d.a,v=d.v;if(!a)return;
  if(a==='resume'){paused=false;ui.innerHTML=''}
  else if(a==='go'){const [m,l]=v.split(':');newGame(m,+l)}
@@ -505,5 +518,8 @@ function loop(t){
  if(G){if(!paused){if(!G.hero){if(keys.ArrowLeft)cam-=500*dt*S.sens;if(keys.ArrowRight)cam+=500*dt*S.sens}update(dt)}drawBattle();hud()}else drawTitle();
  requestAnimationFrame(loop);
 }
-resize();show('title');requestAnimationFrame(loop);
 </script>
+<script>
+/*MP*/
+</script>
+<script>resize();show('title');requestAnimationFrame(loop)</script>

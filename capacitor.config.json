@@ -1,1 +1,1 @@
-{ "appId": "com.eclipeage.perangpatung", "appName": "Perang Patung", "webDir": "dist" }
+{ "appId": "com.eclipeage.perangpatung", "appName": "Perang Patung", "webDir": "dist", "android": { "allowMixedContent": true } }

@@ -26,7 +26,11 @@ jobs:
           npx cap add android
           npx cap sync android
       - name: Aktifkan layar penuh
-        run: cp android-overrides/MainActivity.java android/app/src/main/java/com/eclipeage/perangpatung/MainActivity.java
+        run: cp android-overrides/*.java android/app/src/main/java/com/eclipeage/perangpatung/
+      - name: Siapkan server LAN
+        run: |
+          printf '\ndependencies { implementation "org.java-websocket:Java-WebSocket:1.5.7" }\n' >> android/app/build.gradle
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
       - name: Kunci layar landscape dan pasang ikon
         run: |
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
