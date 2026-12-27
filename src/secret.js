@@ -31,9 +31,15 @@ function cheats(){
  if(c.god){G.my.hp=G.my.max;for(const u of G.units)if(u.team>0)u.hp=u.max}
  if(c.freeze)for(const u of G.units)if(u.team<0)u.stun=.2;
 }
+function linkBox(url){box('Buka link',`<a href="${url}" target="_blank" rel="noopener">${url}</a><small>Tidak bisa terbuka otomatis di sini. Ketuk link di atas.</small>`)}
+/* APK: langsung dibuka oleh Android. Browser: tab baru, atau tampilkan link kalau diblokir. */
 function openLink(url){
- box('Membuka link',`<a href="${url}" target="_blank" rel="noopener">${url}</a><small>Kalau tidak terbuka otomatis, ketuk link di atas.</small>`);
- if(window.Capacitor?.isNativePlatform?.())location.href=url;else window.open(url,'_blank','noopener');
+ closeSecret();
+ const lan=window.Capacitor?.Plugins?.Lan;
+ if(lan?.open){lan.open({url}).catch(()=>linkBox(url));return}
+ if(window.Capacitor?.isNativePlatform?.()){location.href=url;return}
+ let w=null;try{w=window.open(url,'_blank')}catch(e){}
+ if(w)w.opener=null;else linkBox(url);
 }
 function runCode(v){
  if(v==='2026'){overlay('<div>Thanks for playing!</div>','black');const t=Date.now();secretEl.onclick=()=>{if(Date.now()-t>2500){closeSecret();show('title')}};return}

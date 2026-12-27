@@ -1,5 +1,7 @@
 package com.eclipeage.perangpatung;
 
+import android.content.Intent;
+import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -53,6 +55,22 @@ public class LanPlugin extends Plugin {
         };
         server.setReuseAddr(true);
         server.start();
+    }
+
+    // Membuka link di aplikasi luar (YouTube / browser).
+    @PluginMethod
+    public void open(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!url.startsWith("https://")) {
+            call.reject("Link tidak valid");
+            return;
+        }
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Tidak ada aplikasi untuk membuka link");
+        }
     }
 
     @PluginMethod

@@ -11,5 +11,5 @@ const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8'));
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
-  '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n' + page);
+  '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');
 console.log('dist/index.html dibuat');
