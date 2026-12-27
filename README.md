@@ -6,7 +6,7 @@ Game strategi perang 2D side-scrolling (tug-of-war RTS).
 1. Buat repo baru di GitHub (Public, agar GitHub Pages gratis).
 2. Unggah **isi** folder ini ke branch `main`, termasuk folder tersembunyi `.github`.
 3. Buka **Settings > Pages > Source**, pilih **GitHub Actions**.
-4. Buka tab **Actions > Build game > Run workflow**.
+4. APK dibuat otomatis setiap push. Versi web hanya dibuat lewat **Actions > Build game > Run workflow**.
 5. Hasil:
    - APK: buka run yang selesai, unduh `perang-patung-apk` di bagian Artifacts.
    - Web: link muncul pada job "Terbitkan ke GitHub Pages".
