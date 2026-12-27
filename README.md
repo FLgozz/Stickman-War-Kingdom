@@ -1,4 +1,4 @@
-# Perang Patung — Eclipeage studio
+# Perang Patung — Eclipeage studio (versi 0.5.2)
 
 Game strategi perang 2D side-scrolling (tug-of-war RTS).
 
@@ -8,7 +8,7 @@ Game strategi perang 2D side-scrolling (tug-of-war RTS).
 3. Buka **Settings > Pages > Source**, pilih **GitHub Actions**.
 4. APK dibuat otomatis setiap push. Versi web hanya dibuat lewat **Actions > Build game > Run workflow**.
 5. Hasil:
-   - APK: buka run yang selesai, unduh `perang-patung-apk` di bagian Artifacts.
+   - APK: buka run yang selesai, unduh `perang-patung-v0.5.2` di bagian Artifacts.
    - Web: link muncul pada job "Terbitkan ke GitHub Pages".
 
 APK ini versi debug (untuk tes dan dibagikan langsung), belum bisa diunggah ke Play Store.
