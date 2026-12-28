@@ -1,2 +1,2 @@
-Opsional: taruh file lagu bernama battle.mp3 di sini (hanya lagu yang boleh Anda pakai).
-Lagu itu menggantikan pemutar YouTube dan bisa diputar offline.
+battle.mp3 = lagu saat pertandingan. menu.mp3 = lagu di toko, gudang senjata, kostum, multiplayer, dan Secret mode (lagu orisinal buatan untuk game ini).
+Ganti dengan lagu lain hanya kalau Anda punya hak atau izinnya.

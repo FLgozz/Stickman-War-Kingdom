@@ -5,9 +5,11 @@ const sounds = {};
 for (const f of fs.readdirSync('assets/sounds'))
   if (f.endsWith('.mp3')) sounds[f.slice(0, -4)] = fs.readFileSync('assets/sounds/' + f).toString('base64');
 const hasSong = fs.existsSync('assets/music/battle.mp3');
-const music = fs.readFileSync('src/music.js', 'utf8').replace('__SONG__', hasSong ? 'battle.mp3' : '');
+const music = fs.readFileSync('src/music.js', 'utf8').replace('__SONG__', hasSong ? 'battle.mp3' : '')
+  .replace('__MENU__', fs.existsSync('assets/music/menu.mp3') ? 'menu.mp3' : '');
 fs.mkdirSync('dist', { recursive: true });
-if (hasSong) fs.copyFileSync('assets/music/battle.mp3', 'dist/battle.mp3');
+for (const f of ['battle.mp3', 'menu.mp3'])
+  if (fs.existsSync('assets/music/' + f)) fs.copyFileSync('assets/music/' + f, 'dist/' + f);
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)

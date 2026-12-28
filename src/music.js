@@ -20,3 +20,33 @@ function syncSong(){
  songEl.querySelector('button').onclick=()=>{songClosed=true};
  $('#app').appendChild(songEl);
 }
+
+/* lagu menu: toko, gudang senjata, kostum, multiplayer, dan Secret mode */
+const MENU_FILE='__MENU__';
+let menuEl=null, menuOn=false;
+function syncMenu(){
+ const want=!G&&!!MENU_FILE&&(['shop','armory','skins','mp'].includes(screen)||!!secretEl);
+ if(want&&!menuEl){menuEl=new Audio(MENU_FILE);menuEl.loop=true}
+ menuOn=want;
+ if(!menuEl)return;
+ menuEl.volume=S.bgm;
+ if(want&&!document.hidden){if(menuEl.paused)menuEl.play().catch(()=>{})}
+ else if(!menuEl.paused){menuEl.pause();if(!want)menuEl.currentTime=0}
+}
+
+/* ---------- celoteh pasukan ---------- */
+const LINES={miner:['Emas!','Kerja lagi.','Batu berkilau!'],sword:['Serbu!','Demi kerajaan!','Ayo tarung!'],archer:['Panah siap.','Aku melihat mereka.','Tembakan bagus!'],
+ spear:['Tahan garis!','Tak ada yang lewat.','Perisai naik!'],mage:['Rasakan sihirku!','Demi bintang-bintang.','Mundur semua.'],giant:['HANCURKAN!','Waktunya palu!','RAAAH!']};
+let chatT=3;
+function chatter(dt){
+ if(!G)return;
+ for(const u of G.units)if(u.sayT>0)u.sayT-=dt;
+ if(paused||G.over||(chatT-=dt)>0)return;
+ chatT=3.5+R()*4;
+ const vw=W/sc, all=G.units.filter(u=>u.team>0&&!u.hidden&&LINES[u.k]);
+ const near=all.filter(u=>u.x>cam&&u.x<cam+vw), list=near.length?near:all;
+ if(!list.length)return;
+ /* pilih jenis unit dulu, supaya penambang yang banyak tidak mendominasi */
+ const kinds=[...new Set(list.map(u=>u.k))], k=kinds[R()*kinds.length|0], same=list.filter(u=>u.k===k), u=same[R()*same.length|0], i=R()*3|0;
+ u.say=LINES[k][i];u.sayT=1.8;play('v_'+k+(i+1));
+}
