@@ -37,6 +37,7 @@ const LAYOUT={
  nes:[['B',0,'right:92px;bottom:40px'],['A',8,'right:20px;bottom:60px'],['SELECT',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
  genesis:[['A',1,'right:150px;bottom:24px'],['B',0,'right:82px;bottom:42px'],['C',8,'right:14px;bottom:60px'],['X',10,'right:150px;bottom:94px'],['Y',9,'right:82px;bottom:112px'],['Z',11,'right:14px;bottom:130px'],['MODE',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
  neogeo:[['A',0,'right:214px;bottom:30px'],['B',8,'right:148px;bottom:66px'],['C',1,'right:82px;bottom:82px'],['D',9,'right:14px;bottom:78px'],['COIN',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']]};
+LAYOUT.segacd=LAYOUT.genesis;
 const press=(i,v)=>window.EJS_emulator?.gameManager?.simulateInput(0,i,v);
 function buildPad(sys){
  const pad=document.getElementById('pad');

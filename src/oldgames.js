@@ -22,6 +22,12 @@ Object.assign(OLD_SYS,{
   art:oldPad(6,22,148,58,'#5b4fa8','<rect x="50" y="30" width="60" height="40" rx="4" fill="#111"/><rect x="56" y="35" width="48" height="30" fill="#8fd0f0"/>'+cross(28,48)+dot(126,56,'#2a2140')+dot(140,45,'#2a2140'))}});
 /* nama sistem EmulatorJS ke nama file mesinnya */
 const CORE_FILE={segaMD:'genesis_plus_gx',nes:'fceumm',arcade:'fbneo'};
+/* Sega CD memakai mesin Genesis. BIOS tidak disertakan: pemain menambahkan miliknya sendiri. */
+OLD_SYS.segacd={name:'Sega CD / Mega CD',core:'genesis_plus_gx',ext:['chd','iso','cue','zip','bin'],get:'https://itch.io/games/tag-homebrew/tag-sega',
+ art:'<svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="44" fill="#cfd8e6" stroke="#0008" stroke-width="3"/><path d="M80 50L42 28A44 44 0 0 1 72 7z" fill="#7fd0ff"/><path d="M80 50l38 22a44 44 0 0 1-30 21z" fill="#c9a6ff"/><circle cx="80" cy="50" r="12" fill="#10203c" stroke="#8894a8" stroke-width="5"/></svg>'};
+/* BIOS dikenali dari nama file, lalu diberi nama baku yang dicari mesinnya */
+const isBios=(k,name)=>k==='neogeo'?name.toLowerCase()==='neogeo.zip':k==='segacd'&&/\.bin$/i.test(name);
+const cdBiosName=n=>/bios_cd_e|europe|[ _(]eu/i.test(n)?'bios_CD_E.bin':/bios_cd_j|japan|[ _(]jp/i.test(n)?'bios_CD_J.bin':'bios_CD_U.bin';
 let oldEl=null,oldSong=null,oldSys='genesis',oldPlaying=false;
 
 /* file game disimpan di perangkat (IndexedDB) */
@@ -39,7 +45,7 @@ function closeOld(){
  oldSong?.pause();oldSong=null;oldEl?.remove();oldEl=null;oldPlaying=false;show('title');
 }
 const OLD_MENU=[
- ['genesis','GENESIS'],['nes','NINTENDO'],['neogeo','DINGDONG'],['sms','MASTER SYSTEM'],['gg','GAME GEAR'],['gbc','GB COLOR'],['gba','GB ADVANCE']]
+ ['genesis','GENESIS'],['segacd','SEGA CD'],['nes','NINTENDO'],['neogeo','DINGDONG'],['sms','MASTER SYSTEM'],['gg','GAME GEAR'],['gbc','GB COLOR'],['gba','GB ADVANCE']]
  .map(([k,label])=>[k,label,OLD_SYS[k].name+'. Ketuk untuk melihat game milikmu.']).concat([['get','DOWNLOAD','Want to download game? Click me!']]);
 let oldSel=0;
 const oldArrow='<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M64 10h32v38h22L80 82 42 48h22z" fill="#ffd23d" stroke="#000" stroke-width="4"/><path d="M36 90h88" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>';
@@ -81,16 +87,19 @@ async function oldShelf(k){
  oldSys=k;oldPlaying=false;if(oldSong&&oldSong.paused)oldSong.play().catch(()=>{});
  let all=[];try{all=(await oldTx('readonly',o=>o.getAll())).filter(x=>x.sys===k)}catch(e){}
  if(!oldEl||oldSys!==k)return;
- const games=all.filter(x=>x.name.toLowerCase()!=='neogeo.zip'), bios=all.length>games.length;
+ const games=all.filter(x=>!isBios(k,x.name)), bios=all.length>games.length;
  oldEl.innerHTML=`<div class="old-scr"><button class="old-back" data-og="home">‹ Kembali</button><h2>${OLD_SYS[k].name}</h2>
  <label class="old-add">+ Add file game<input type="file" id="oldfile" multiple hidden></label>
  ${k==='neogeo'?`<p>${bios?'BIOS neogeo.zip sudah ada.':'Neo Geo butuh BIOS. Tambahkan juga file neogeo.zip milikmu lewat tombol di atas.'}</p>`:''}
+ ${k==='segacd'?`<p>${bios?'BIOS sudah ada: '+esc(all.filter(x=>isBios(k,x.name)).map(x=>x.name).join(', ')):'Sega CD butuh BIOS. Tambahkan file BIOS .bin milikmu lewat tombol di atas.'} Game: .chd, .iso, atau .cue + .bin dalam satu .zip.</p>`:''}
  ${games.length?games.map(x=>`<div class="old-item"><button class="old-name" data-og="play" data-v="${esc(x.id)}">▶ ${esc(x.name)}</button><button data-og="del" data-v="${esc(x.id)}" aria-label="Hapus">✕</button></div>`).join(''):'<p class="old-none">No game</p>'}</div>`;
 }
 async function oldAdd(files){
  const s=OLD_SYS[oldSys];let bad=0;
  for(const f of files){
   if(!s.ext.includes(f.name.split('.').pop().toLowerCase())){bad++;continue}
+  if(oldSys==='segacd'&&isBios(oldSys,f.name)&&f.size>1048576){toast('File .bin sebesar itu bukan BIOS. Masukkan .cue + .bin game dalam satu .zip');continue}
+  if(f.size>5e7)toast('Menyimpan game besar, tunggu sebentar...');
   try{await oldTx('readwrite',o=>o.put({id:oldSys+'/'+f.name,sys:oldSys,name:f.name,blob:f}))}catch(e){toast('Gagal menyimpan: penyimpanan penuh?')}
  }
  if(bad)toast('File harus berformat .'+s.ext.join(', .'));
@@ -99,7 +108,13 @@ async function oldAdd(files){
 async function oldPlay(id){
  if(!OLD_ENGINE||!OLD_CORES.includes(CORE_FILE[OLD_SYS[oldSys].core]||OLD_SYS[oldSys].core))return toast('Mesin untuk konsol ini belum terpasang di versi ini');
  const x=await oldTx('readonly',o=>o.get(id));
- const b=oldSys==='neogeo'?await oldTx('readonly',o=>o.get('neogeo/neogeo.zip')):null;
+ let b=null;
+ if(oldSys==='neogeo')b=await oldTx('readonly',o=>o.get('neogeo/neogeo.zip'));
+ if(oldSys==='segacd'){
+  const r=(await oldTx('readonly',o=>o.getAll())).find(v=>v.sys===oldSys&&isBios(oldSys,v.name));
+  if(!r)return toast('Tambahkan file BIOS Sega CD dulu');
+  b={blob:r.blob,name:cdBiosName(r.name)};
+ }
  if(!x||!oldEl)return;
  oldPlaying=true;oldSong?.pause();
  oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
