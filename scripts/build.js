@@ -8,13 +8,15 @@ const hasSong = fs.existsSync('assets/music/battle.mp3');
 const music = fs.readFileSync('src/music.js', 'utf8').replace('__SONG__', hasSong ? 'battle.mp3' : '')
   .replace('__MENU__', fs.existsSync('assets/music/menu.mp3') ? 'menu.mp3' : '');
 fs.mkdirSync('dist', { recursive: true });
-for (const f of ['battle.mp3', 'menu.mp3'])
+for (const f of ['battle.mp3', 'menu.mp3', 'intro.mp3'])
   if (fs.existsSync('assets/music/' + f)) fs.copyFileSync('assets/music/' + f, 'dist/' + f);
+const cinema = fs.readFileSync('src/cinema.js', 'utf8')
+  .replace('__INTRO__', fs.existsSync('assets/music/intro.mp3') ? 'intro.mp3' : '');
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music);
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');
