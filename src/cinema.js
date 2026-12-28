@@ -2,7 +2,7 @@
 /* ---------- intro sinematik: awal mula peperangan (2 menit, tahan untuk skip) ---------- */
 const INTRO_FILE='__INTRO__', CINE_LEN=120, HOLD=1.2;
 let cine=null;
-const SCENES=[[0,'Dahulu, Kerajaan Eclipeage hidup dalam damai.'],[9,'Rakyatnya bekerja di bawah langit senja yang hangat.'],
+const SCENES=[[0,'Dahulu, Prismatia Kingdom hidup dalam damai.'],[9,'Rakyatnya bekerja di bawah langit senja yang hangat.'],
  [18,'Gem ungu mengalir dari tambang-tambang kerajaan,'],[27,'dan Patung Penjaga berdiri melindungi negeri.'],
  [36,'Sampai suatu malam, gerhana menelan matahari.'],[45,'Tanah bergetar. Sesuatu bangun dari kegelapan.'],
  [54,'Pasukan monster bangkit dari Hutan Kelam,'],[63,'dipimpin Golem Arang yang haus kehancuran.'],

@@ -2,9 +2,9 @@
 /* ---------- runtuhnya patung, Malaikat & Iblis, lima ending, dan galeri ---------- */
 const BOSS_FILE='__BOSS__', SAD_FILE='__SAD__', HAPPY_FILE=MENU_FILE;
 const ENDINGS={
- normal:{name:'Normal Ending',hint:'Menangkan Campaign atau Tournament dengan paling banyak 7 pasukanmu gugur.'},
- happy:{name:'Happy Ending',hint:'Menangkan tanpa satu pun pasukanmu gugur.'},
- bad:{name:'Bad Ending',hint:'Menangkan setelah 8 pasukan atau lebih gugur.'},
+ normal:{name:'Normal Ending',hint:'Menangkan Campaign atau Tournament setelah kalah 1 sampai 7 kali.'},
+ happy:{name:'Happy Ending',hint:'Menangkan tanpa pernah kalah.'},
+ bad:{name:'Bad Ending',hint:'Menangkan setelah kalah 8 kali atau lebih.'},
  true:{name:'True Ending',hint:'Ada sesuatu di langit...'},
  angel:{name:"Heaven's Angel Ending",hint:'Sebuah angka rahasia memanggil dua penguasa.'}};
 S.end=S.end||{};
@@ -207,12 +207,12 @@ function drawScene(id,t,p,w,h){
 }
 const scene=(art,dur,text,music)=>({art,dur,text,music});
 function scenesFor(id){
- if(id==='normal')return [scene('normal',9,'Patung musuh runtuh. Kerajaan kembali aman, untuk saat ini.'),scene('normal',9,'Namun di kejauhan, sisa pasukan kegelapan masih mengintai...')];
- if(id==='happy')return [scene('happy',9,'Tidak satu pun prajurit gugur. Semua pulang dengan selamat.'),scene('happy',9,'Kerajaan berpesta sampai pagi!')];
- if(id==='bad')return [scene('bad',10,'Perang dimenangkan. Tetapi hampir tak ada yang tersisa untuk merayakannya.'),scene('bad',10,'Di antara nisan, sang prajurit bertanya: "Untuk apa semua ini?"')];
+ if(id==='normal')return [scene('normal',9,'Patung musuh runtuh. Prismatia Kingdom kembali aman, untuk saat ini.'),scene('normal',9,'Namun di kejauhan, sisa pasukan kegelapan masih mengintai...')];
+ if(id==='happy')return [scene('happy',9,'Patung Prismatia tidak pernah runtuh. Kemenangan yang sempurna.'),scene('happy',9,'Prismatia Kingdom berpesta sampai pagi!')];
+ if(id==='bad')return [scene('bad',10,'Setelah patungnya runtuh berkali-kali, Prismatia akhirnya menang. Hampir tak ada yang tersisa untuk merayakannya.'),scene('bad',10,'Di antara nisan, sang prajurit bertanya: "Untuk apa semua ini?"')];
  if(id==='angel')return [scene('bossdie',9,'Malaikat dan Iblis akhirnya tumbang. Merekalah yang selama ini mengadu domba kita.'),
   scene('angel',9,'Manusia dan monster saling menatap, lalu menurunkan senjata.'),scene('angel',9,'Sejak hari itu, tidak ada lagi perang di antara kita.')];
- return [scene('history',9,'Dahulu, manusia dan monster hidup berdampingan.'),scene('history',9,'Sampai sebuah Gem Ungu raksasa ditemukan. Keduanya ingin memilikinya.'),
+ return [scene('history',9,'Dahulu, Prismatia Kingdom dan para monster hidup berdampingan.'),scene('history',9,'Sampai sebuah Gem Ungu raksasa ditemukan. Keduanya ingin memilikinya.'),
   scene('war',9,'Sejak itu perang tak pernah berhenti. Kita lupa siapa yang memulainya.'),scene('surrender',11,'Cukup. Kami meletakkan senjata, dan pulang ke desa.'),
   scene(null,6,'(20 years later)',SAD_FILE),scene('city',8,'',SAD_FILE),scene('zoom',6,'',SAD_FILE),scene('play',7,'',SAD_FILE),
   scene('photo',7,'"Kakek, ini foto apa ya?"',SAD_FILE),scene('photo',5,'"Ini..."',SAD_FILE),scene('photo',8,'"...adalah foto kakek bersama teman kakek..."',SAD_FILE),scene(null,3,'',SAD_FILE)];
