@@ -66,7 +66,7 @@ app.whenReady().then(() => {
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 
   if (SMOKE) {
-    setTimeout(() => app.exit(2), 40000);
+    setTimeout(() => app.exit(2), 120000);
     win.webContents.once('did-finish-load', async () => {
       try {
         const ok = await win.webContents.executeJavaScript(`(async () => {
@@ -75,7 +75,23 @@ app.whenReady().then(() => {
           await window.Capacitor.Plugins.Lan.stop();
           return typeof newGame === 'function';
         })()`);
-        app.exit(ok ? 0 : 1);
+        // uji emulator dari file://: ROM NES kosong buatan sendiri harus bisa dijalankan
+        await win.webContents.executeJavaScript(`(async () => {
+          const prg = new Uint8Array(16 + 16384 + 8192);
+          prg.set([78, 69, 83, 26, 1, 1]); prg.set([0x4C, 0x00, 0x80], 16);
+          for (const o of [0x3FFA, 0x3FFC, 0x3FFE]) prg.set([0x00, 0x80], 16 + o);
+          endCinema(); loading = 0.01; openOld(); oldSys = 'nes';
+          await oldTx('readwrite', (t) => t.put({ id: 'nes/uji.nes', sys: 'nes', name: 'uji.nes', blob: new Blob([prg]) }));
+          await oldPlay('nes/uji.nes');
+        })()`, true);
+        let jalan = false;
+        for (let i = 0; i < 60 && !jalan; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          const fr = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.includes('/emu/'));
+          if (fr) jalan = await fr.executeJavaScript('!!(window.EJS_emulator && window.EJS_emulator.started)');
+        }
+        console.log('emulator jalan:', jalan);
+        app.exit(ok && jalan ? 0 : 1);
       } catch (e) {
         console.error(e);
         app.exit(1);

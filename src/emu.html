@@ -45,9 +45,9 @@ function buildPad(sys){
 addEventListener('message',e=>{
  if(e.source!==parent||!e.data?.rom||window.EJS_player)return;
  const d=e.data, msg=document.getElementById('msg');
- Object.assign(window,{EJS_player:'#game',EJS_core:d.core,EJS_gameUrl:d.rom,EJS_gameName:d.rom.name,EJS_biosUrl:d.bios||'',EJS_pathtodata:'data/',
-  EJS_startOnLoaded:true,EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
- const s=document.createElement('script');s.src='data/loader.js';
+ Object.assign(window,{EJS_player:'#game',EJS_core:d.core,EJS_gameUrl:d.rom,EJS_gameName:d.rom.name,EJS_biosUrl:d.bios||'',EJS_pathtodata:new URL('data/',location.href).href,
+  EJS_startOnLoaded:true,EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+ const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
  document.body.appendChild(s);
 });

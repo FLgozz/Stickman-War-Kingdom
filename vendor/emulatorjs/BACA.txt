@@ -1,0 +1,6 @@
+Mesin emulator pihak ketiga untuk menu Play Old Games.
+- EmulatorJS (GPL-3.0): https://github.com/EmulatorJS/EmulatorJS
+- Core fceumm (GPL-2.0): https://github.com/libretro/libretro-fceumm
+- Core Genesis Plus GX (hanya non-komersial): https://github.com/libretro/Genesis-Plus-GX
+- Core FBNeo (hanya non-komersial): https://github.com/libretro/FBNeo
+Game dan BIOS tidak disertakan. Jangan menjual aplikasi selama core ini ikut dibungkus.
