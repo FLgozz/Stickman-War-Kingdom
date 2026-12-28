@@ -1,3 +1,4 @@
 battle.mp3 = lagu saat pertandingan. menu.mp3 = lagu di toko, gudang senjata, kostum, multiplayer, dan Secret mode (lagu orisinal buatan untuk game ini).
 intro.mp3 = musik intro 2 menit (orisinal).
 Ganti dengan lagu lain hanya kalau Anda punya hak atau izinnya.
+boss.mp3 = lagu melawan Malaikat dan Iblis (dari pemilik game). sad.mp3 = lagu sedih ending (orisinal).

@@ -246,7 +246,8 @@ function mpEnd(win,note){
  if(!G.guest&&MP&&!MP.bot&&net){snapshot();net.send({t:'end',win:!win})}
  const gems=win?(MP&&MP.bot?10:30):5;S.gems+=gems;save();
  const kind=MP?MP.kind:'online';mpStop();
- ui.innerHTML=`<div class="scr"><div class="panel"><h2>${win?'Menang!':'Kalah'}</h2><div>${esc(note||(win?'Benteng lawan hancur.':'Bentengmu jatuh.'))}</div><div>+${gems} Gems</div><button data-m="${kind}">Main lagi</button><button data-a="title">Menu</button></div></div>`;
+ const html=`<div class="scr"><div class="panel"><h2>${win?'Menang!':'Kalah'}</h2><div>${esc(note||(win?'Benteng lawan hancur.':'Bentengmu jatuh.'))}</div><div>+${gems} Gems</div><button data-m="${kind}">Main lagi</button><button data-a="title">Menu</button></div></div>`;
+ collapse(win,()=>{ui.innerHTML=html});
 }
 let flag=null;
 function drawFlags(){

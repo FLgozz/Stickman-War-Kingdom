@@ -42,6 +42,10 @@ function openLink(url){
  if(w)w.opener=null;else linkBox(url);
 }
 function runCode(v){
+ if(v==='2416'){
+  if(!G||G.over||G.pvp)return toast('Kode ini dipakai saat bertarung melawan monster');
+  closeSecret();paused=false;ui.innerHTML='';return startBoss();
+ }
  if(v==='2026'){overlay('<div>Thanks for playing!</div>','black');const t=Date.now();secretEl.onclick=()=>{if(Date.now()-t>2500){closeSecret();show('title')}};return}
  if(v==='2019'){S.xtreme=true;save();closeSecret();toast('Mode XTREME muncul di menu utama!');if(!G)show('title');return}
  if(v==='4545'){overlay('<div>Ngapain cari ini? Cari yang lain!</div>','black');linkTimer=setTimeout(()=>openLink(CODES[v]),2500);return}
