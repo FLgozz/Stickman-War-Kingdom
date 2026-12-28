@@ -15,11 +15,18 @@ const cinema = fs.readFileSync('src/cinema.js', 'utf8')
 const has = (f) => (fs.existsSync('assets/music/' + f) ? f : '');
 const endings = fs.readFileSync('src/endings.js', 'utf8')
   .replace('__BOSS__', has('boss.mp3')).replace('__SAD__', has('sad.mp3'));
+// mesin EmulatorJS opsional: kalau foldernya ada di vendor/emulatorjs, ikut dibungkus
+const ENGINE = fs.existsSync('vendor/emulatorjs/loader.js');
+fs.mkdirSync('dist/emu', { recursive: true });
+fs.copyFileSync('src/emu.html', 'dist/emu/index.html');
+if (ENGINE) fs.cpSync('vendor/emulatorjs', 'dist/emu/data', { recursive: true });
+if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
+const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE);
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema + fs.readFileSync('src/world.js', 'utf8') + endings);
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema + fs.readFileSync('src/world.js', 'utf8') + endings + old);
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');

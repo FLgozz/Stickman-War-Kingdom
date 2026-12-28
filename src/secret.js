@@ -8,7 +8,7 @@ const CODES={
  '1998':'https://youtu.be/Qgkq2iOzYzI?is=H9j75_ljvnPr3uxk',
  '1000':'https://youtu.be/i3EFT4SZPo0?is=UBLdKZWyJdMV7Oo0',
  '4545':'https://youtu.be/MDYplmzCs1w?is=U23CfuabHthcQOb5'};
-let secretEl=null,wasPaused=false,taps=0,tapAt=0,linkTimer=0;
+let secretEl=null,wasPaused=false,taps=0,tapAt=0,tapTimer=0,linkTimer=0;
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;$('#app').appendChild(d);setTimeout(()=>d.remove(),2800)}
 function overlay(html,cls){
  if(!secretEl){wasPaused=paused;secretEl=document.createElement('div');secretEl.id='secret';$('#app').appendChild(secretEl)}
@@ -52,10 +52,15 @@ function runCode(v){
  if(CODES[v])return openLink(CODES[v]);
  toast('Kode salah');
 }
+function secretTap(){
+ taps=0;if(G)return;audio();sfx.coin();toast('Anda sudah membuka Secret mode');
+ if(!S.secret){S.secret=true;save();show('title')}else secretPanel();
+}
 document.addEventListener('click',e=>{
  if(e.target.closest('.logo')){
-  const now=Date.now();taps=now-tapAt<3000?taps+1:1;tapAt=now;
-  if(taps>=5){taps=0;audio();sfx.coin();toast('Anda sudah membuka Secret mode');if(!S.secret){S.secret=true;save();show('title')}else secretPanel()}
+  const now=Date.now();taps=now-tapAt<1500?taps+1:1;tapAt=now;clearTimeout(tapTimer);
+  if(taps>=10){taps=0;audio();sfx.coin();openOld()}
+  else if(taps>=5)tapTimer=setTimeout(secretTap,900); /* tunggu dulu: mungkin lanjut sampai 10 */
   return;
  }
  const b=e.target.closest('[data-x]');if(!b)return;

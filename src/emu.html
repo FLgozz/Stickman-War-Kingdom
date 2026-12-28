@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#game{width:100%;height:100%}
+.ejs_virtualGamepad_parent{display:none!important}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#msg:empty{display:none}
+#pad div{position:fixed;z-index:9999}
+#pad [data-i]{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#ffffff26;border:2px solid #ffffff66;font-weight:800;width:58px;height:58px;touch-action:none}
+#pad [data-i].on{background:#ffffffaa;color:#000}
+#pad .d{border-radius:10px;width:52px;height:52px}
+#pad .m{border-radius:20px;height:30px;width:74px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="msg">Memuat...</div>
+<div id="pad"></div>
+<script>
+// Indeks tombol RetroPad: 0 B, 1 Y, 2 Select, 3 Start, 4-7 arah, 8 A, 9 X, 10 L, 11 R
+const DPAD=[['▲',4,'left:66px;bottom:124px'],['▼',5,'left:66px;bottom:20px'],['◀',6,'left:14px;bottom:72px'],['▶',7,'left:118px;bottom:72px']];
+const LAYOUT={
+ nes:[['B',0,'right:92px;bottom:40px'],['A',8,'right:20px;bottom:60px'],['SELECT',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
+ genesis:[['A',1,'right:150px;bottom:24px'],['B',0,'right:82px;bottom:42px'],['C',8,'right:14px;bottom:60px'],['X',10,'right:150px;bottom:94px'],['Y',9,'right:82px;bottom:112px'],['Z',11,'right:14px;bottom:130px'],['MODE',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
+ neogeo:[['A',0,'right:214px;bottom:30px'],['B',8,'right:148px;bottom:66px'],['C',1,'right:82px;bottom:82px'],['D',9,'right:14px;bottom:78px'],['COIN',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']]};
+const press=(i,v)=>window.EJS_emulator?.gameManager?.simulateInput(0,i,v);
+function buildPad(sys){
+ const pad=document.getElementById('pad');
+ pad.innerHTML=[...DPAD.map(d=>[...d,'d']),...LAYOUT[sys]].map(([t,i,pos,c])=>`<div data-i="${i}" class="${c||''}" style="${pos}">${t}</div>`).join('');
+ // satu peta sentuh untuk semua jari, supaya bisa geser antar tombol
+ const held=new Set();
+ const update=e=>{
+  e.preventDefault();
+  const now=new Set();
+  for(const t of e.touches){const b=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-i]');if(b)now.add(b)}
+  for(const b of held)if(!now.has(b)){b.classList.remove('on');press(+b.dataset.i,0);held.delete(b)}
+  for(const b of now)if(!held.has(b)){b.classList.add('on');press(+b.dataset.i,1);held.add(b)}
+ };
+ for(const n of ['touchstart','touchmove','touchend','touchcancel'])pad.addEventListener(n,update,{passive:false});
+}
+addEventListener('message',e=>{
+ if(e.source!==parent||!e.data?.rom||window.EJS_player)return;
+ const d=e.data, msg=document.getElementById('msg');
+ Object.assign(window,{EJS_player:'#game',EJS_core:d.core,EJS_gameUrl:d.rom,EJS_gameName:d.rom.name,EJS_biosUrl:d.bios||'',EJS_pathtodata:'data/',
+  EJS_startOnLoaded:true,EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+ const s=document.createElement('script');s.src='data/loader.js';
+ s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
+ document.body.appendChild(s);
+});
+</script>
+</body>
+</html>
