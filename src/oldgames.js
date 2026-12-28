@@ -20,6 +20,8 @@ Object.assign(OLD_SYS,{
  gbc:{name:'Game Boy / Color',core:'mgba',ext:['gb','gbc','zip'],get:'https://itch.io/games/tag-gameboy/tag-homebrew',art:oldHand('#2f9e8f','#c6e56b','#2a2140')},
  gba:{name:'Game Boy Advance',core:'mgba',ext:['gba','zip'],get:'https://itch.io/games/tag-gameboy-advance/tag-homebrew',
   art:oldPad(6,22,148,58,'#5b4fa8','<rect x="50" y="30" width="60" height="40" rx="4" fill="#111"/><rect x="56" y="35" width="48" height="30" fill="#8fd0f0"/>'+cross(28,48)+dot(126,56,'#2a2140')+dot(140,45,'#2a2140'))}});
+/* nama sistem EmulatorJS ke nama file mesinnya */
+const CORE_FILE={segaMD:'genesis_plus_gx',nes:'fceumm',arcade:'fbneo'};
 let oldEl=null,oldSong=null,oldSys='genesis',oldPlaying=false;
 
 /* file game disimpan di perangkat (IndexedDB) */
@@ -95,7 +97,7 @@ async function oldAdd(files){
  oldShelf(oldSys);
 }
 async function oldPlay(id){
- if(!OLD_ENGINE||!OLD_CORES.includes(OLD_SYS[oldSys].core))return toast('Mesin untuk konsol ini belum terpasang di versi ini');
+ if(!OLD_ENGINE||!OLD_CORES.includes(CORE_FILE[OLD_SYS[oldSys].core]||OLD_SYS[oldSys].core))return toast('Mesin untuk konsol ini belum terpasang di versi ini');
  const x=await oldTx('readonly',o=>o.get(id));
  const b=oldSys==='neogeo'?await oldTx('readonly',o=>o.get('neogeo/neogeo.zip')):null;
  if(!x||!oldEl)return;
