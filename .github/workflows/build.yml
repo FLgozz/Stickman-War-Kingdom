@@ -57,21 +57,54 @@ jobs:
         with:
           name: perang-patung-v${{ env.VERSION }}
           path: perang-patung-v*.apk
+      - name: APK publik untuk website (memakai lagu orisinal)
+        run: |
+          cp assets/music/battle_original.mp3 dist/battle.mp3
+          npx cap copy android
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          cp android/app/build/outputs/apk/debug/app-debug.apk perang-patung.apk
+          unzip -p perang-patung.apk assets/public/battle.mp3 | cmp - assets/music/battle_original.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-publik
+          path: perang-patung.apk
+
+  rilis:
+    name: Rilis APK publik
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-publik
+      - name: Buat atau perbarui rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" perang-patung.apk --clobber
+          else
+            gh release create "v$V" perang-patung.apk --target "$GITHUB_SHA" --title "Perang Patung $V" --notes "APK Android Perang Patung $V" --latest
+          fi
 
   web:
-    name: Versi web
-    if: github.event_name == 'workflow_dispatch'
+    name: Website ProjectKingdom.id
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: npm run build
+      - run: sed -i "s/__VER__/$(node -p "require('./package.json').version")/" website/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: website
 
   pages:
-    name: Terbitkan ke GitHub Pages
-    needs: web
+    name: Terbitkan website
+    needs: [web, rilis]
     runs-on: ubuntu-latest
     permissions:
       pages: write
