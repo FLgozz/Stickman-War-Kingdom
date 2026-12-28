@@ -3,7 +3,7 @@
 const INTRO_FILE='__INTRO__', CINE_LEN=120, HOLD=1.2;
 let cine=null;
 const SCENES=[[0,'Dahulu, Kerajaan Eclipeage hidup dalam damai.'],[9,'Rakyatnya bekerja di bawah langit senja yang hangat.'],
- [18,'Emas mengalir dari tambang-tambang kerajaan,'],[27,'dan Patung Penjaga berdiri melindungi negeri.'],
+ [18,'Gem ungu mengalir dari tambang-tambang kerajaan,'],[27,'dan Patung Penjaga berdiri melindungi negeri.'],
  [36,'Sampai suatu malam, gerhana menelan matahari.'],[45,'Tanah bergetar. Sesuatu bangun dari kegelapan.'],
  [54,'Pasukan monster bangkit dari Hutan Kelam,'],[63,'dipimpin Golem Arang yang haus kehancuran.'],
  [72,'Namun kerajaan tidak tinggal diam.'],[81,'Pedang, pemanah, perisai, dan penyihir bersatu.'],
@@ -14,7 +14,7 @@ function startCinema(){
  cine={t:0,hold:0,holding:false,music:null};
  if(INTRO_FILE){cine.music=new Audio(INTRO_FILE);cine.music.volume=S.bgm;cine.music.play().catch(()=>{})}
 }
-function endCinema(){if(!cine)return;cine.music?.pause();cine=null;show('title')}
+function endCinema(){if(!cine)return;cine.music?.pause();cine=null;show('title');showLoading(2.2,'Memuat kerajaan')}
 const actor=(k,x,face,anim,mv,extra)=>({k,x,face,anim,mv:mv?1:0,swing:0,y:0,flash:0,skin:'none',lane:0,team:1,t:0,cd:1,...extra});
 function place(a,fn,y,size=1){g.save();g.translate(a.x,y);g.scale(size,size);fn(a);g.restore()}
 const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
@@ -36,7 +36,7 @@ function drawCinema(dt){
  const ph=t*9, stat=(x,mine,k)=>{g.save();g.translate(0,-GY);statue(x,mine,1,k);g.restore()};
  if(t<36){
   stat(vw*.16,true,1.15);
-  if(t>=16)for(let i=0;i<3;i++){const x=vw*.62+i*46;P([[x-26,0],[x-14,-26],[x+4,-18],[x+16,-30],[x+28,0]],'#57495a');C(x-9,-14,5,'#ffc43d');C(x+12,-17,6,'#ffc43d')}
+  if(t>=16)for(let i=0;i<3;i++){const x=vw*.62+i*46;P([[x-26,0],[x-14,-26],[x+4,-18],[x+16,-30],[x+28,0]],'#57495a');gem(x-9,-17,7);gem(x+12,-20,9)}
   for(let i=0;i<4;i++){const span=vw*.5,p=((t*38+i*span/2)%(span*2)),dir=p<span?1:-1,x=vw*.28+(p<span?p:span*2-p);
    place(actor('miner',x,dir,ph+i*2,true,{carry:dir<0&&t>16?30:0}),soldier,0)}
  }else if(t<54){

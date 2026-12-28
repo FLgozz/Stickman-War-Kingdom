@@ -22,7 +22,7 @@ const toggle=(k,label,on)=>`<div class="row"><span><b>${label}</b></span><button
 function secretPanel(){box('Secret mode',toggle('debug','Debug mode',S.debug)+'<small>Saat bermain, ketuk patungmu untuk membuka menu debug.</small>'+codeForm())}
 function debugMenu(){
  const c=G.cheat;
- box('Debug mode',toggle('god','Darah tak terbatas',c.god)+toggle('rich','Emas &amp; mana tak terbatas',c.rich)+toggle('nopop','Populasi tanpa batas',c.nopop)+toggle('freeze','Bekukan musuh',c.freeze)+
+ box('Debug mode',toggle('god','Darah tak terbatas',c.god)+toggle('rich','Gem ungu &amp; mana tak terbatas',c.rich)+toggle('nopop','Populasi tanpa batas',c.nopop)+toggle('freeze','Bekukan musuh',c.freeze)+
  `<div style="display:flex;flex-wrap:wrap;gap:6px"><button data-x="kill">Habisi musuh</button><button data-x="win">Menang sekarang</button><button data-x="gems">+1000 Gems</button><button data-x="all">Buka semua level</button></div>`+codeForm());
 }
 function cheats(){

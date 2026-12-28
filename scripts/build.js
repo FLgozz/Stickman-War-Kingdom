@@ -16,7 +16,7 @@ const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema);
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema + fs.readFileSync('src/world.js', 'utf8'));
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');

@@ -194,7 +194,7 @@ function startPvp(){
 function command(m){
  if(G.over)return;const w=G.e;
  if(m.a==='buy'&&KINDS.indexOf(m.k)>=0&&U[m.k])buy(m.k,-1);
- else if(m.a==='order'&&['garrison','hold','attack'].includes(m.o))w.order=m.o;
+ else if(m.a==='order'&&['garrison','hold','tower','attack'].includes(m.o))w.order=m.o;
  else if(m.a==='joy')w.joy=clamp(+m.v||0,-1,1);
  else if(m.a==='hero')w.hero=G.units.find(u=>u.team<0&&u.id===m.id&&u.k!=='minion')||null;
  else if(m.a==='act')heroAct(String(m.x),-1);
@@ -212,7 +212,7 @@ function mpTick(dt){
   const w=G.e;
   if((G.botT-=dt)<=0){G.botT=2.5;const n=G.units.filter(u=>u.team<0&&u.k!=='miner').length,miners=w.mines.reduce((a,m)=>a+m.w.length,0);
    buy(miners<4&&n>1?'miner':['sword','archer','sword','spear','archer','mage','giant'][R()*(w.mana>=150?7:w.mana>=75?6:3)|0],-1);
-   w.order=n>=8?'attack':n<4?'hold':w.order}
+   w.order=n>=8?'attack':n<4?'hold':G.tower.owner>=0?'tower':w.order}
  }else if(MP){
   if(Date.now()-MP.heard>10000){lost();return false}
   if((G.sync-=dt)<=0){G.sync=.1;snapshot()}
@@ -222,12 +222,13 @@ function mpTick(dt){
 const r1=v=>Math.round(v*10)/10;
 function snapshot(){
  const w=G.e;
- net.send({t:'s',g:w.gold|0,m:w.mana|0,h:[r1(G.my.hp),r1(G.foe.hp)],
+ net.send({t:'s',tw:[r1(G.tower.p),G.tower.owner],g:w.gold|0,m:w.mana|0,h:[r1(G.my.hp),r1(G.foe.hp)],
   u:G.units.map(u=>[u.id,KINDS.indexOf(u.k),u.team,r1(u.x),r1(u.y),r1(u.lane),Math.round(u.hp),Math.round(u.max),r1(u.swing>0?u.swing:0),u.face,u.mv>0?1:0,u.hidden?1:0,u.tower?1:0,u.carry?1:0]),
   s:G.shots.map(s=>[Math.round(s.x),Math.round(s.y),s.type,Math.sign(s.tx-s.sx)])});
 }
 /* tamu melihat dunia tercermin: bentengnya selalu di kiri */
 function apply(m){
+ if(Array.isArray(m.tw))G.tower={p:-m.tw[0],owner:-m.tw[1]};
  G.gold=+m.g;G.mana=+m.m;G.my.hp=+m.h[1];G.foe.hp=+m.h[0];
  const old=new Map(G.units.map(u=>[u.id,u]));
  G.units=m.u.map(a=>{

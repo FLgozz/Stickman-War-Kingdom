@@ -35,7 +35,7 @@ function syncMenu(){
 }
 
 /* ---------- celoteh pasukan ---------- */
-const LINES={miner:['Emas!','Kerja lagi.','Batu berkilau!'],sword:['Serbu!','Demi kerajaan!','Ayo tarung!'],archer:['Panah siap.','Aku melihat mereka.','Tembakan bagus!'],
+const LINES={miner:['Gems!','Kerja lagi.','Batu berkilau!'],sword:['Serbu!','Demi kerajaan!','Ayo tarung!'],archer:['Panah siap.','Aku melihat mereka.','Tembakan bagus!'],
  spear:['Tahan garis!','Tak ada yang lewat.','Perisai naik!'],mage:['Rasakan sihirku!','Demi bintang-bintang.','Mundur semua.'],giant:['HANCURKAN!','Waktunya palu!','RAAAH!']};
 let chatT=3;
 function chatter(dt){
