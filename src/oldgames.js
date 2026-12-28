@@ -92,7 +92,7 @@ async function oldPlay(id){
  const b=oldSys==='neogeo'?await oldTx('readonly',o=>o.get('neogeo/neogeo.zip')):null;
  if(!x||!oldEl)return;
  oldPlaying=true;oldSong?.pause();
- oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'emu://app/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
+ oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
  const fr=oldEl.querySelector('iframe'), file=r=>r&&new File([r.blob],r.name);
  fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom:file(x),bios:file(b),volume:S.sfx??1},'*');fr.focus()};
 }

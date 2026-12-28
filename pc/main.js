@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, protocol, net } = require('electron');
-const { pathToFileURL } = require('url');
+const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { WebSocketServer } = require('ws');
@@ -46,20 +47,30 @@ ipcMain.handle('open-link', (_e, url) => {
   return shell.openExternal(url);
 });
 
-// Emulator butuh fetch(), yang tidak tersedia di file://. Hanya folder emulator yang disajikan lewat emu://
-// (game utamanya tetap file://, supaya progres pemain tidak hilang).
-protocol.registerSchemesAsPrivileged([{ scheme: 'emu', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-const EMU_DIR = path.join(__dirname, 'app', 'emu');
+// Emulator tidak bisa jalan dari file://, jadi folder emulator disajikan lewat server kecil yang hanya
+// bisa diakses dari komputer ini. Game utamanya tetap file://, supaya progres pemain tidak hilang.
+const EMU_DIR = path.join(__dirname, 'app', 'emu'), EMU_PORT = 8766;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+function startEmuServer() {
+  const s = http.createServer((req, res) => {
+    let file = '';
+    try { file = path.join(EMU_DIR, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch (e) {}
+    if (!file.startsWith(EMU_DIR + path.sep)) { res.writeHead(404); return res.end(); }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Content-Length': data.length });
+      res.end(req.method === 'HEAD' ? undefined : data);
+    });
+  });
+  s.on('error', (e) => console.error('Server emulator gagal:', e.message));
+  s.listen(EMU_PORT, '127.0.0.1');
+}
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  protocol.handle('emu', (req) => {
-    const file = path.join(EMU_DIR, decodeURIComponent(new URL(req.url).pathname));
-    if (!file.startsWith(EMU_DIR + path.sep)) return new Response(null, { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
-  });
+  startEmuServer();
   const win = new BrowserWindow({
     width: 1280, height: 720, minWidth: 640, minHeight: 420,
     fullscreen: !SMOKE, show: !SMOKE, backgroundColor: '#0b0d16', title: 'Perang Patung',
@@ -99,7 +110,7 @@ app.whenReady().then(() => {
         let jalan = false;
         for (let i = 0; i < 60 && !jalan; i++) {
           await new Promise((r) => setTimeout(r, 1000));
-          const fr = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.startsWith('emu:'));
+          const fr = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.startsWith('http://127.0.0.1:' + EMU_PORT));
           if (fr) jalan = await fr.executeJavaScript('!!(window.EJS_emulator && window.EJS_emulator.started)');
         }
         console.log('emulator jalan:', jalan);
