@@ -27,12 +27,41 @@ function openOld(){
 function closeOld(){
  oldSong?.pause();oldSong=null;oldEl?.remove();oldEl=null;oldPlaying=false;show('title');
 }
+const OLD_MENU=[
+ ['genesis','GENESIS','Sega Mega Drive / Genesis. Ketuk untuk melihat game milikmu.'],
+ ['nes','NINTENDO','Nintendo (NES). Ketuk untuk melihat game milikmu.'],
+ ['neogeo','DINGDONG','Neo Geo. Ketuk untuk melihat game milikmu.'],
+ ['get','DOWNLOAD','Want to download game? Click me!']];
+let oldSel=0;
+const oldArrow='<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M64 10h32v38h22L80 82 42 48h22z" fill="#ffd23d" stroke="#000" stroke-width="4"/><path d="M36 90h88" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>';
 function oldHome(){
  oldPlaying=false;if(oldSong&&oldSong.paused)oldSong.play().catch(()=>{});
- oldEl.innerHTML=`<div class="old-scr"><button class="old-back" data-og="exit">‹ Kembali</button><h2>Play Old Games</h2>
- <div class="old-row"><button data-og="scroll" data-v="-1" aria-label="Geser kiri">‹</button><div class="old-list">${Object.entries(OLD_SYS).map(([k,s])=>`<button class="old-card" data-og="sys" data-v="${k}">${s.art}<b>${s.name}</b></button>`).join('')}</div><button data-og="scroll" data-v="1" aria-label="Geser kanan">›</button></div>
- <button data-og="get">Want to download game? Click me!</button></div>`;
+ oldEl.innerHTML=`<div class="old-home"><div class="old-deco" aria-hidden="true">${OLD_SYS.genesis.art}${OLD_SYS.nes.art}</div>
+ <button class="old-back" data-og="exit">‹ Kembali</button><h2>Play Old Games</h2>
+ ${OLD_MENU.map(([k,label],n)=>`<button class="old-orb" data-og="pick" data-v="${n}" aria-label="${label}"><span>${k==='get'?oldArrow:OLD_SYS[k].art}</span><b>${label}</b></button>`).join('')}
+ <div class="old-bar"><button data-og="turn" data-v="-1" aria-label="Sebelumnya">‹</button><p aria-live="polite"></p><button data-og="turn" data-v="1" aria-label="Berikutnya">›</button></div></div>`;
+ oldTurn(0);
 }
+/* posisi lingkaran menurut urutan dari yang terpilih: [kiri %, atas %, ukuran vmin, gelap] */
+const OLD_SPOT=[[76,46,54,1],[52,65,37,.8],[33,70,27,.62],[55,24,32,.7]];
+function oldTurn(d){
+ const n=OLD_MENU.length;oldSel=(oldSel+d+n)%n;
+ oldEl.querySelectorAll('.old-orb').forEach((b,i)=>{
+  const [x,y,size,light]=OLD_SPOT[(i-oldSel+n)%n];
+  b.style.cssText=`left:${x}%;top:${y}%;--d:${size}vmin;filter:brightness(${light});z-index:${size}`;
+  b.classList.toggle('sel',i===oldSel);
+ });
+ oldEl.querySelector('.old-bar p').textContent=OLD_MENU[oldSel][2];
+}
+function oldPick(i){
+ if(i!==oldSel)return oldTurn(i-oldSel);
+ const k=OLD_MENU[i][0];return k==='get'?oldGet():oldShelf(k);
+}
+/* geser jari ke kiri atau kanan */
+let oldX=null;
+document.addEventListener('touchstart',e=>{oldX=oldEl&&e.target.closest('.old-home')?e.touches[0].clientX:null},{passive:true});
+document.addEventListener('touchend',e=>{if(oldX===null||!oldEl?.querySelector('.old-home'))return;const dx=e.changedTouches[0].clientX-oldX;oldX=null;if(Math.abs(dx)>45)oldTurn(dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',e=>{if(!oldEl?.querySelector('.old-home'))return;if(e.key==='ArrowRight')oldTurn(1);if(e.key==='ArrowLeft')oldTurn(-1)});
 function oldGet(){
  oldEl.innerHTML=`<div class="old-scr"><button class="old-back" data-og="home">‹ Kembali</button><h2>Download game</h2>
  ${Object.entries(OLD_SYS).map(([k,s])=>`<div class="old-item"><b>${s.name}</b><button data-og="dl" data-v="${k}">Download</button></div>`).join('')}
@@ -73,12 +102,11 @@ document.addEventListener('click',async e=>{
  if(a==='exit')return closeOld();
  if(a==='home')return oldHome();
  if(a==='quit')return oldShelf(oldSys); /* iframe dibuang, memori emulator bebas */
- if(a==='sys')return oldShelf(v);
- if(a==='get')return oldGet();
+ if(a==='pick')return oldPick(+v);
+ if(a==='turn')return oldTurn(+v);
  if(a==='dl')return openLink(OLD_SYS[v].get);
  if(a==='play')return oldPlay(v);
  if(a==='del'){await oldTx('readwrite',o=>o.delete(v));return oldShelf(oldSys)}
- if(a==='scroll'){const l=oldEl.querySelector('.old-list');l.scrollBy({left:v*l.clientWidth*.7,behavior:'smooth'})}
 });
 document.addEventListener('change',e=>{if(e.target.id==='oldfile')oldAdd([...e.target.files])});
 document.addEventListener('visibilitychange',()=>{if(!oldSong)return;if(document.hidden)oldSong.pause();else if(!oldPlaying)oldSong.play().catch(()=>{})});
