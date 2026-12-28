@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, protocol, net } = require('electron');
+const { pathToFileURL } = require('url');
 const path = require('path');
 const os = require('os');
 const { WebSocketServer } = require('ws');
@@ -45,10 +46,20 @@ ipcMain.handle('open-link', (_e, url) => {
   return shell.openExternal(url);
 });
 
+// Emulator butuh fetch(), yang tidak tersedia di file://. Hanya folder emulator yang disajikan lewat emu://
+// (game utamanya tetap file://, supaya progres pemain tidak hilang).
+protocol.registerSchemesAsPrivileged([{ scheme: 'emu', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+const EMU_DIR = path.join(__dirname, 'app', 'emu');
+
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  protocol.handle('emu', (req) => {
+    const file = path.join(EMU_DIR, decodeURIComponent(new URL(req.url).pathname));
+    if (!file.startsWith(EMU_DIR + path.sep)) return new Response(null, { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
   const win = new BrowserWindow({
     width: 1280, height: 720, minWidth: 640, minHeight: 420,
     fullscreen: !SMOKE, show: !SMOKE, backgroundColor: '#0b0d16', title: 'Perang Patung',
@@ -66,6 +77,7 @@ app.whenReady().then(() => {
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 
   if (SMOKE) {
+    win.webContents.on('console-message', (e, _l, msg) => console.log('[halaman]', String(e.message || msg).slice(0, 300)));
     setTimeout(() => app.exit(2), 120000);
     win.webContents.once('did-finish-load', async () => {
       try {
@@ -87,7 +99,7 @@ app.whenReady().then(() => {
         let jalan = false;
         for (let i = 0; i < 60 && !jalan; i++) {
           await new Promise((r) => setTimeout(r, 1000));
-          const fr = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.includes('/emu/'));
+          const fr = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.startsWith('emu:'));
           if (fr) jalan = await fr.executeJavaScript('!!(window.EJS_emulator && window.EJS_emulator.started)');
         }
         console.log('emulator jalan:', jalan);
