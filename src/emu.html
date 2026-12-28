@@ -23,7 +23,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 <script>
 // Indeks tombol RetroPad: 0 B, 1 Y, 2 Select, 3 Start, 4-7 arah, 8 A, 9 X, 10 L, 11 R
 const DPAD=[['▲',4,'left:66px;bottom:124px'],['▼',5,'left:66px;bottom:20px'],['◀',6,'left:14px;bottom:72px'],['▶',7,'left:118px;bottom:72px']];
+const SEL=['SELECT',2,'left:calc(50% - 82px);bottom:10px','m'], STA=['START',3,'left:calc(50% + 8px);bottom:10px','m'];
+const AB=[['B',0,'right:92px;bottom:40px'],['A',8,'right:20px;bottom:60px']], ONE_TWO=[['1',0,'right:92px;bottom:40px'],['2',8,'right:20px;bottom:60px']];
 const LAYOUT={
+ sms:[...ONE_TWO,['PAUSE',3,'left:calc(50% - 37px);bottom:10px','m']],
+ gg:[...ONE_TWO,STA],
+ gbc:[...AB,SEL,STA],
+ gba:[...AB,['L',10,'left:14px;top:64px','m'],['R',11,'right:14px;top:64px','m'],SEL,STA],
  nes:[['B',0,'right:92px;bottom:40px'],['A',8,'right:20px;bottom:60px'],['SELECT',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
  genesis:[['A',1,'right:150px;bottom:24px'],['B',0,'right:82px;bottom:42px'],['C',8,'right:14px;bottom:60px'],['X',10,'right:150px;bottom:94px'],['Y',9,'right:82px;bottom:112px'],['Z',11,'right:14px;bottom:130px'],['MODE',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']],
  neogeo:[['A',0,'right:214px;bottom:30px'],['B',8,'right:148px;bottom:66px'],['C',1,'right:82px;bottom:82px'],['D',9,'right:14px;bottom:78px'],['COIN',2,'left:calc(50% - 82px);bottom:10px','m'],['START',3,'left:calc(50% + 8px);bottom:10px','m']]};

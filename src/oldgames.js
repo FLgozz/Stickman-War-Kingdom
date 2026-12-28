@@ -1,6 +1,6 @@
 
 /* ---------- Play Old Games: rak emulator ---------- */
-const OLD_FILE='__OLD__', OLD_ENGINE=__ENGINE__;
+const OLD_FILE='__OLD__', OLD_ENGINE=__ENGINE__, OLD_CORES=__CORES__;
 const oldPad=(x,y,w,h,c,d='')=>`<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="${c}" stroke="#0008" stroke-width="3"/>${d}</svg>`;
 const cross=(x,y)=>`<path d="M${x-5} ${y-15}h10v10h10v10h-10v10h-10v-10h-10v-10h10z" fill="#15151c"/>`;
 const dot=(x,y,c,r=7)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#0008" stroke-width="2"/>`;
@@ -11,6 +11,15 @@ const OLD_SYS={
   art:oldPad(10,24,140,54,'#c9c6be',cross(42,51)+dot(108,56,'#b3202c',9)+dot(132,56,'#b3202c',9)+'<rect x="62" y="56" width="15" height="6" rx="3" fill="#333"/><rect x="81" y="56" width="15" height="6" rx="3" fill="#333"/>')},
  neogeo:{name:'Neo Geo (dingdong)',core:'arcade',ext:['zip'],get:'https://itch.io/games/tag-neogeo',
   art:'<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M48 98V30l10-24h44l10 24v68z" fill="#7a1420" stroke="#0008" stroke-width="3"/><rect x="58" y="12" width="44" height="10" fill="#ffc43d"/><rect x="58" y="28" width="44" height="30" fill="#0b1830" stroke="#000" stroke-width="3"/><path d="M50 66h60l6 12H44z" fill="#222"/><path d="M64 72v-9" stroke="#ccc" stroke-width="3"/>'+dot(64,61,'#e33',5)+dot(84,72,'#ffc43d',3)+dot(93,72,'#3ad',3)+dot(102,72,'#5c5',3)+'</svg>'}};
+const oldSms=dot(112,52,'#c8323c',9)+dot(132,52,'#c8323c',9)+cross(42,49)+'<rect x="66" y="34" width="30" height="7" fill="#c8323c"/>';
+const oldHand=(c,lcd,btn)=>`<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="46" y="4" width="68" height="92" rx="10" fill="${c}" stroke="#0008" stroke-width="3"/><rect x="56" y="13" width="48" height="36" rx="3" fill="#222"/><rect x="62" y="19" width="36" height="24" fill="${lcd}"/><path d="M62 61h7v7h7v7h-7v7h-7v-7h-7v-7h7z" fill="#15151c"/>${dot(100,68,btn,6)+dot(88,75,btn,6)}</svg>`;
+Object.assign(OLD_SYS,{
+ sms:{name:'Sega Master System',core:'genesis_plus_gx',ext:['sms','zip'],get:'https://itch.io/games/tag-homebrew/tag-sega-master-system',art:oldPad(12,22,136,56,'#2b2b33',oldSms)},
+ gg:{name:'Sega Game Gear',core:'genesis_plus_gx',ext:['gg','zip'],get:'https://itch.io/games/tag-homebrew/tag-sega',
+  art:oldPad(6,18,148,66,'#33363f','<rect x="54" y="27" width="52" height="44" rx="4" fill="#111"/><rect x="60" y="33" width="40" height="32" fill="#5ab0e8"/>'+cross(32,50)+dot(124,56,'#777')+dot(139,44,'#777'))},
+ gbc:{name:'Game Boy / Color',core:'mgba',ext:['gb','gbc','zip'],get:'https://itch.io/games/tag-gameboy/tag-homebrew',art:oldHand('#2f9e8f','#c6e56b','#2a2140')},
+ gba:{name:'Game Boy Advance',core:'mgba',ext:['gba','zip'],get:'https://itch.io/games/tag-gameboy-advance/tag-homebrew',
+  art:oldPad(6,22,148,58,'#5b4fa8','<rect x="50" y="30" width="60" height="40" rx="4" fill="#111"/><rect x="56" y="35" width="48" height="30" fill="#8fd0f0"/>'+cross(28,48)+dot(126,56,'#2a2140')+dot(140,45,'#2a2140'))}});
 let oldEl=null,oldSong=null,oldSys='genesis',oldPlaying=false;
 
 /* file game disimpan di perangkat (IndexedDB) */
@@ -28,10 +37,8 @@ function closeOld(){
  oldSong?.pause();oldSong=null;oldEl?.remove();oldEl=null;oldPlaying=false;show('title');
 }
 const OLD_MENU=[
- ['genesis','GENESIS','Sega Mega Drive / Genesis. Ketuk untuk melihat game milikmu.'],
- ['nes','NINTENDO','Nintendo (NES). Ketuk untuk melihat game milikmu.'],
- ['neogeo','DINGDONG','Neo Geo. Ketuk untuk melihat game milikmu.'],
- ['get','DOWNLOAD','Want to download game? Click me!']];
+ ['genesis','GENESIS'],['nes','NINTENDO'],['neogeo','DINGDONG'],['sms','MASTER SYSTEM'],['gg','GAME GEAR'],['gbc','GB COLOR'],['gba','GB ADVANCE']]
+ .map(([k,label])=>[k,label,OLD_SYS[k].name+'. Ketuk untuk melihat game milikmu.']).concat([['get','DOWNLOAD','Want to download game? Click me!']]);
 let oldSel=0;
 const oldArrow='<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M64 10h32v38h22L80 82 42 48h22z" fill="#ffd23d" stroke="#000" stroke-width="4"/><path d="M36 90h88" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>';
 function oldHome(){
@@ -47,8 +54,9 @@ const OLD_SPOT=[[76,46,54,1],[52,65,37,.8],[33,70,27,.62],[55,24,32,.7]];
 function oldTurn(d){
  const n=OLD_MENU.length;oldSel=(oldSel+d+n)%n;
  oldEl.querySelectorAll('.old-orb').forEach((b,i)=>{
-  const [x,y,size,light]=OLD_SPOT[(i-oldSel+n)%n];
-  b.style.cssText=`left:${x}%;top:${y}%;--d:${size}vmin;filter:brightness(${light});z-index:${size}`;
+  const r=(i-oldSel+n)%n, spot=r<3?r:r===n-1?3:-1, [x,y,size,light]=spot<0?[10,70,14,0]:OLD_SPOT[spot];
+  b.disabled=spot<0;
+  b.style.cssText=`left:${x}%;top:${y}%;--d:${size}vmin;filter:brightness(${light});z-index:${size};opacity:${spot<0?0:1};pointer-events:${spot<0?'none':'auto'}`;
   b.classList.toggle('sel',i===oldSel);
  });
  oldEl.querySelector('.old-bar p').textContent=OLD_MENU[oldSel][2];
@@ -87,7 +95,7 @@ async function oldAdd(files){
  oldShelf(oldSys);
 }
 async function oldPlay(id){
- if(!OLD_ENGINE)return toast('Mesin emulator belum terpasang di versi ini');
+ if(!OLD_ENGINE||!OLD_CORES.includes(OLD_SYS[oldSys].core))return toast('Mesin untuk konsol ini belum terpasang di versi ini');
  const x=await oldTx('readonly',o=>o.get(id));
  const b=oldSys==='neogeo'?await oldTx('readonly',o=>o.get('neogeo/neogeo.zip')):null;
  if(!x||!oldEl)return;

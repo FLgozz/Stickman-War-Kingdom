@@ -3,4 +3,5 @@ Mesin emulator pihak ketiga untuk menu Play Old Games.
 - Core fceumm (GPL-2.0): https://github.com/libretro/libretro-fceumm
 - Core Genesis Plus GX (hanya non-komersial): https://github.com/libretro/Genesis-Plus-GX
 - Core FBNeo (hanya non-komersial): https://github.com/libretro/FBNeo
+- Core mGBA (MPL-2.0), untuk Game Boy, Color, dan Advance: https://github.com/libretro/mgba
 Game dan BIOS tidak disertakan. Jangan menjual aplikasi selama core ini ikut dibungkus.

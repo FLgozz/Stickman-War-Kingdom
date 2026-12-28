@@ -21,7 +21,8 @@ fs.mkdirSync('dist/emu', { recursive: true });
 fs.copyFileSync('src/emu.html', 'dist/emu/index.html');
 if (ENGINE) fs.cpSync('vendor/emulatorjs', 'dist/emu/data', { recursive: true });
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
-const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE);
+const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE)
+  .replace('__CORES__', JSON.stringify(ENGINE ? fs.readdirSync('vendor/emulatorjs/cores').filter((f) => f.endsWith('-wasm.data')).map((f) => f.replace('-wasm.data', '')) : []));
 const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
