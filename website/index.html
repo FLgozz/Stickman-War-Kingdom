@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ProjectKingdom.id | Download Perang Patung</title>
-<meta name="description" content="Download Perang Patung, game strategi perang stickman 2D untuk Android, buatan Eclipeage studio.">
+<meta name="description" content="Download Perang Patung, game strategi perang stickman 2D untuk Android dan Windows, buatan Eclipeage studio.">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700;900&family=Chakra+Petch:wght@500;700&display=swap">
 <style>
@@ -25,6 +25,7 @@ figcaption{padding:8px 12px;background:var(--panel);color:var(--dim)}
 .two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 ul{padding-left:20px;margin:0}li{margin-bottom:6px}
 .get{text-align:center;padding-block:44px 56px}
+.btns{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
 .get img{width:96px;height:96px;border-radius:22px}
 button{font:700 18px 'Chakra Petch',system-ui,sans-serif;color:var(--fg);border:3px solid var(--gold);border-radius:8px;background:linear-gradient(#e8473a,#8f1d18);padding:14px 34px;cursor:pointer;box-shadow:0 5px 0 #4a0f0c}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #4a0f0c}
@@ -63,9 +64,14 @@ footer{text-align:center;color:var(--dim);border-top:1px solid var(--line);paddi
   </ul>
   <section class="get" id="download">
     <img src="img/icon.png" alt="Ikon game">
-    <h2>Download untuk Android</h2>
-    <button type="button" id="dl">Download APK</button>
-    <small>Versi __VER__. Buka file yang terunduh, lalu izinkan "Instal dari sumber tidak dikenal" kalau diminta.</small>
+    <h2>Download gamenya</h2>
+    <div class="btns">
+      <button type="button" data-file="perang-patung.apk">Download APK (Android)</button>
+      <button type="button" data-file="perang-patung-pc.exe">Download PC (Windows)</button>
+    </div>
+    <small>Versi __VER__.</small>
+    <small><b>Android:</b> buka file yang terunduh, lalu izinkan "Instal dari sumber tidak dikenal" kalau diminta.</small>
+    <small><b>Windows 64-bit:</b> tidak perlu instal, langsung jalankan. Kalau muncul "Windows protected your PC", klik More info lalu Run anyway. Tekan F11 untuk keluar dari layar penuh.</small>
   </section>
 </main>
 <footer>© 2026 Eclipeage studio · ProjectKingdom.id</footer>
@@ -76,12 +82,13 @@ footer{text-align:center;color:var(--dim);border-top:1px solid var(--line);paddi
   <small id="alt" hidden>Download belum mulai? <a href="">Unduh langsung</a></small>
 </dialog>
 <script>
-const APK='https://github.com/FLgozz/Stickman-War-Kingdom/releases/latest/download/perang-patung.apk';
+const BASE='https://github.com/FLgozz/Stickman-War-Kingdom/releases/latest/download/';
 const d=document.getElementById('ask'),alt=document.getElementById('alt');
-alt.querySelector('a').href=APK;
-document.getElementById('dl').onclick=()=>{alt.hidden=true;d.showModal?d.showModal():(confirm('are you sure you done all it?')&&(location.href=APK))};
+let url='';
+for(const b of document.querySelectorAll('[data-file]'))b.onclick=()=>{url=BASE+b.dataset.file;alt.querySelector('a').href=url;alt.hidden=true;
+ d.showModal?d.showModal():(confirm('are you sure you done all it?')&&(location.href=url))};
 document.getElementById('no').onclick=()=>d.close();
-document.getElementById('ok').onclick=()=>{location.href=APK;alt.hidden=false;setTimeout(()=>d.close(),4000)};
+document.getElementById('ok').onclick=()=>{location.href=url;alt.hidden=false;setTimeout(()=>d.close(),4000)};
 /* barisan stickman */
 const army=document.getElementById('army');let h='';
 for(let i=0;i<6;i++)for(const [x,f] of [[40+i*52,1],[860-i*52,-1]]){const y=112+(i%2)*8;

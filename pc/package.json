@@ -1,0 +1,18 @@
+{
+  "name": "perang-patung",
+  "productName": "Perang Patung",
+  "version": "0.0.0",
+  "description": "Game strategi perang stickman 2D",
+  "author": "Eclipeage studio",
+  "private": true,
+  "main": "main.js",
+  "dependencies": { "ws": "^8.0.0" },
+  "build": {
+    "appId": "com.eclipeage.perangpatung",
+    "productName": "Perang Patung",
+    "directories": { "output": "out" },
+    "files": ["main.js", "preload.js", "app/**"],
+    "win": { "target": "portable", "icon": "icon.png" },
+    "portable": { "artifactName": "perang-patung-pc.exe" }
+  }
+}

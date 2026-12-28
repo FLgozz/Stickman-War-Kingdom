@@ -34,3 +34,6 @@ Ketuk tulisan "Perang Patung" di menu utama 5 kali. Aktifkan Debug mode, lalu sa
 
 ## Website download
 Folder `website/` diterbitkan ke GitHub Pages setiap push. APK publiknya ada di Releases dan memakai `assets/music/battle_original.mp3`.
+
+## Versi PC
+Folder `pc/` (Electron). GitHub Actions membuat `perang-patung-pc.exe` dan menambahkannya ke Releases.

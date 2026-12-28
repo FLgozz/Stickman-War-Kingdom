@@ -69,9 +69,46 @@ jobs:
           name: apk-publik
           path: perang-patung.apk
 
+  pc:
+    name: PC Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm run build
+      - name: Siapkan folder aplikasi (lagu orisinal)
+        run: |
+          cp assets/music/battle_original.mp3 dist/battle.mp3
+          cp -r dist pc/app
+          V=$(node -p "require('./package.json').version")
+          cd pc && npm version "$V" --no-git-tag-version --allow-same-version
+      - name: Pasang Electron
+        working-directory: pc
+        run: |
+          npm install
+          npm install --save-dev electron@latest electron-builder@latest
+      - name: Buat file exe
+        working-directory: pc
+        run: npx electron-builder --win portable --x64 --publish never
+      - name: Uji jalan aplikasi
+        working-directory: pc
+        env:
+          SMOKE: "1"
+        run: '"out/win-unpacked/Perang Patung.exe"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-publik
+          path: pc/out/perang-patung-pc.exe
+
   rilis:
-    name: Rilis APK publik
-    needs: apk
+    name: Rilis publik
+    needs: [apk, pc]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -81,15 +118,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk-publik
+      - uses: actions/download-artifact@v4
+        with:
+          name: pc-publik
       - name: Buat atau perbarui rilis
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./package.json').version")
           if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" perang-patung.apk --clobber
+            gh release upload "v$V" perang-patung.apk perang-patung-pc.exe --clobber
           else
-            gh release create "v$V" perang-patung.apk --target "$GITHUB_SHA" --title "Perang Patung $V" --notes "APK Android Perang Patung $V" --latest
+            gh release create "v$V" perang-patung.apk perang-patung-pc.exe --target "$GITHUB_SHA" --title "Perang Patung $V" --notes "Perang Patung $V untuk Android (.apk) dan Windows (.exe)" --latest
           fi
 
   web:

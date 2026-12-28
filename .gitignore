@@ -1,3 +1,6 @@
 node_modules/
 dist/
 android/
+pc/app/
+pc/out/
+pc/package-lock.json
