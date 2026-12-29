@@ -10,6 +10,7 @@
 <style>
 :root{--ink:#140b16;--panel:#22152a;--line:#5c3d52;--fg:#f6ecd8;--dim:#c3aebb;--gold:#ffc43d;--red:#d93a2b;--blue:#1590ff;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--ink);color:var(--fg);font:500 16px/1.6 'Chakra Petch',system-ui,sans-serif}
 .wrap{max-width:920px;margin:auto;padding-left:16px;padding-right:16px}
 header{position:relative;overflow:hidden;text-align:center;background:linear-gradient(#1a1440,#6b2a58 45%,#e8692f 82%,#2a1420)}
@@ -33,6 +34,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 dialog{border:3px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);padding:24px;width:min(360px,calc(100% - 32px));text-align:center}
 dialog::backdrop{background:#000c}
 dialog p{font-size:19px;font-weight:700;margin:0 0 20px}
+.get button:disabled{background:#3a2c40;border-color:var(--line);color:var(--dim);box-shadow:0 5px 0 #1c1220;cursor:not-allowed}
+.when{font:900 30px/1.2 'Grenze Gotisch',Georgia,serif;color:var(--gold);margin:0 0 4px}
+#count{font-weight:700;margin:0 0 18px;font-variant-numeric:tabular-nums}
+.tester{margin-top:22px;background:none;font-size:15px;padding:10px 22px;box-shadow:none}
+input{font:700 18px 'Chakra Petch',system-ui,sans-serif;width:100%;padding:10px;margin-bottom:16px;text-align:center;background:#140b16;color:var(--fg);border:2px solid var(--line);border-radius:8px}
+#salah{color:#ff8a7a;font-size:14px;margin:0 0 12px}
 .no{background:none;border:0;box-shadow:none;color:var(--dim);font-size:14px;padding:10px;margin-top:8px}
 a{color:var(--gold)}
 small{color:var(--dim);display:block;margin-top:12px}
@@ -66,16 +73,31 @@ footer{text-align:center;color:var(--dim);border-top:1px solid var(--line);paddi
   <section class="get" id="download">
     <img src="img/icon.png" alt="Ikon game">
     <h2>Download gamenya</h2>
+    <div id="kunci">
+      <p class="when">Rilis 31 Desember 2026</p>
+      <p id="count">Download masih terkunci.</p>
+    </div>
     <div class="btns">
       <button type="button" data-file="perang-patung.apk">Download APK (Android)</button>
       <button type="button" data-file="perang-patung-pc.exe">Download PC (Windows)</button>
     </div>
+    <button type="button" class="tester" id="jadi">Become Tester</button>
+    <small id="status" hidden>Mode tester aktif. Download sudah terbuka.</small>
     <small>Versi __VER__.</small>
     <small><b>Android:</b> buka file yang terunduh, lalu izinkan "Instal dari sumber tidak dikenal" kalau diminta.</small>
     <small><b>Windows 64-bit:</b> tidak perlu instal, langsung jalankan. Kalau muncul "Windows protected your PC", klik More info lalu Run anyway. Tekan F11 untuk keluar dari layar penuh.</small>
   </section>
 </main>
 <footer>© 2026 Eclipeage studio · ProjectKingdom.id</footer>
+<dialog id="tes" aria-labelledby="warn">
+  <form id="form">
+    <p id="warn">perhatian!<br>Game ini masih tahap percobaan, mungkin masih ada bug ataupun kerusakan, silahkan masukan kode ini untuk membuka gamenya</p>
+    <input id="kode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode tester" placeholder="Kode">
+    <p id="salah" role="alert" hidden>Kode salah.</p>
+    <button type="submit">Buka</button><br>
+    <button type="button" class="no" id="tutup">Batal</button>
+  </form>
+</dialog>
 <dialog id="ask" aria-labelledby="q">
   <p id="q">are you sure you done all it?</p>
   <button type="button" id="ok" autofocus>OK</button><br>
@@ -90,6 +112,27 @@ for(const b of document.querySelectorAll('[data-file]'))b.onclick=()=>{url=BASE+
  d.showModal?d.showModal():(confirm('are you sure you done all it?')&&(location.href=url))};
 document.getElementById('no').onclick=()=>d.close();
 document.getElementById('ok').onclick=()=>{location.href=url;alt.hidden=false;setTimeout(()=>d.close(),4000)};
+/* download terkunci sampai tanggal rilis (WIB), kecuali untuk tester. Ini hanya pagar di halaman, bukan pengaman. */
+const RILIS=Date.parse('2026-12-31T00:00:00+07:00'), KUNCI='bf2f218b25faeb1c719162ef7197a255978bada520fa7de381e33f5199136935';
+const $=(id)=>document.getElementById(id);
+let tester=false;try{tester=localStorage.getItem('tester')===KUNCI}catch(e){}
+function gembok(){
+ const sisa=RILIS-Date.now(), rilis=sisa<=0, buka=rilis||tester;
+ for(const b of document.querySelectorAll('[data-file]')){b.disabled=!buka;b.textContent=(buka?'':'🔒 ')+b.dataset.label}
+ $('kunci').hidden=rilis;$('jadi').hidden=buka;$('status').hidden=rilis||!tester;
+ if(!rilis){const s=Math.floor(sisa/1000);$('count').textContent=`${Math.floor(s/86400)} hari ${Math.floor(s/3600)%24} jam ${Math.floor(s/60)%60} menit ${s%60} detik lagi`}
+}
+for(const b of document.querySelectorAll('[data-file]'))b.dataset.label=b.textContent;
+gembok();setInterval(gembok,1000);
+$('jadi').onclick=()=>{$('salah').hidden=true;$('kode').value='';$('tes').showModal()};
+$('tutup').onclick=()=>$('tes').close();
+$('form').onsubmit=async(e)=>{
+ e.preventDefault();
+ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('kode').value.trim().toLowerCase()));
+ if([...new Uint8Array(h)].map((x)=>x.toString(16).padStart(2,'0')).join('')!==KUNCI){$('salah').hidden=false;return}
+ tester=true;try{localStorage.setItem('tester',KUNCI)}catch(e){}
+ $('tes').close();gembok();
+};
 /* barisan stickman */
 const army=document.getElementById('army');let h='';
 for(let i=0;i<6;i++)for(const [x,f] of [[40+i*52,1],[860-i*52,-1]]){const y=112+(i%2)*8;
