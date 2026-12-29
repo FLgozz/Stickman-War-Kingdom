@@ -31,7 +31,7 @@ addEventListener('keydown',e=>{
 });
 
 /* tombol yang benar-benar terlihat di lapisan paling atas */
-const terlihat=()=>[...document.querySelectorAll('#app button,#app label.old-add,#app select,#app input[type=range]')].filter(b=>{
+const terlihat=()=>[...document.querySelectorAll('#app button,#duel button,#app label.old-add,#app select,#app input[type=range]')].filter(b=>{
  if(b.disabled)return false;
  const r=b.getBoundingClientRect();if(!r.width||!r.height)return false;
  const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
@@ -61,6 +61,7 @@ function padLoop(t){
  requestAnimationFrame(padLoop);
  const gp=[...(navigator.getGamepads?.()||[])].find(p=>p);
  if(!gp)return;
+ if(Duel.bertarung()){gp.buttons.forEach((b,i)=>padLama[i]=b.pressed);return}
  /* saat emulator main atau menunggu tombol mapping, gamepad bukan untuk menu */
  if(mapWait||(oldPlaying&&!oldEl?.querySelector('.old-map'))){gp.buttons.forEach((b,i)=>padLama[i]=b.pressed);return}
  const tombol=i=>!!gp.buttons[i]?.pressed, baru=i=>tombol(i)&&!padLama[i], lepas=i=>!tombol(i)&&padLama[i];

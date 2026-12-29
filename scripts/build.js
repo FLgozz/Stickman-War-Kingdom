@@ -26,6 +26,10 @@ if (ENGINE) {
   if (!src.includes('audio_latency = 64')) throw new Error('setelan audio_latency tidak ditemukan di mesin emulator');
   fs.writeFileSync(js, src.replace('audio_latency = 64', 'audio_latency = 128'));
 }
+for (const f of ['duel_title.mp3', 'duel_map.mp3', 'duel_battle.mp3'])
+  if (has(f)) fs.copyFileSync('assets/music/' + f, 'dist/' + f);
+const duel = fs.readFileSync('src/duel.js', 'utf8').replace('__DTITLE__', has('duel_title.mp3'))
+  .replace('__DMAP__', has('duel_map.mp3')).replace('__DBATTLE__', has('duel_battle.mp3'));
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
 const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE)
   .replace('__CORES__', JSON.stringify(ENGINE ? fs.readdirSync('vendor/emulatorjs/cores').filter((f) => f.endsWith('-wasm.data')).map((f) => f.replace('-wasm.data', '')) : []));
@@ -33,7 +37,7 @@ const page = fs.readFileSync('src/game.html', 'utf8')
   .replace('__LOGO__', logo)
   .replace('__VER__', require('../package.json').version)
   .replace('/*SND*/{}', JSON.stringify(sounds))
-  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema + fs.readFileSync('src/world.js', 'utf8') + endings + old + fs.readFileSync('src/controls.js', 'utf8'));
+  .replace('/*MP*/', () => fs.readFileSync('src/multiplayer.js', 'utf8') + fs.readFileSync('src/secret.js', 'utf8') + music + cinema + fs.readFileSync('src/world.js', 'utf8') + endings + old + duel + fs.readFileSync('src/controls.js', 'utf8'));
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html',
   '<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">\n</head>\n<body>\n' + page + '</body>\n</html>\n');

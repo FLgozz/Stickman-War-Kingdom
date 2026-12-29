@@ -149,7 +149,7 @@ const T=s=>S.lang==='en'&&EN[s]||s;
 let AC,bgmG,beat=0;
 function audio(){if(AC){AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();bgmG=AC.createGain();bgmG.connect(AC.destination);setInterval(drum,230);loadSounds()}catch(e){}}
 function tone(f,d,type='sine',v=.3,to,dest){if(!AC)return;const o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(Math.max(.0001,v),t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(dest||AC.destination);o.start(t);o.stop(t+d)}
-function drum(){if(!AC||document.hidden)return;bgmG.gain.value=songOn||menuOn||oldEl||cine||movie||(G&&G.over)?0:S.bgm;const i=beat++%16;if([0,3,8,10,11].includes(i))tone(110,.28,'sine',.6,38,bgmG);if([4,12,14,15].includes(i))tone(190,.12,'triangle',.3,80,bgmG);if(i%2==0)tone(900,.03,'square',.03,null,bgmG);if(i==0)tone([55,65,49,58][(beat>>4)%4],2.6,'sawtooth',.07,null,bgmG)}
+function drum(){if(!AC||document.hidden)return;bgmG.gain.value=songOn||menuOn||oldEl||Duel.aktif()||cine||movie||(G&&G.over)?0:S.bgm;const i=beat++%16;if([0,3,8,10,11].includes(i))tone(110,.28,'sine',.6,38,bgmG);if([4,12,14,15].includes(i))tone(190,.12,'triangle',.3,80,bgmG);if(i%2==0)tone(900,.03,'square',.03,null,bgmG);if(i==0)tone([55,65,49,58][(beat>>4)%4],2.6,'sawtooth',.07,null,bgmG)}
 let lastHit=0;
 const sfx={click(){tone(1500,.18,'square',.12*S.sfx,900);tone(2300,.25,'triangle',.1*S.sfx);tone(120,.2,'sine',.4*S.sfx,45)},hit(){const n=Date.now();if(n-lastHit<90)return;lastHit=n;tone(500+R()*900,.07,'square',.05*S.sfx,200)},boom(){tone(160,.5,'sawtooth',.25*S.sfx,30)},coin(){tone(1200,.09,'sine',.1*S.sfx,1900)}};
 
@@ -524,7 +524,7 @@ function show(name){
  const wrap=(h,body)=>`<div class="scr">${gems}<div class="panel" style="margin-top:48px"><h2>${h}</h2>${body}<button data-a="title">${T('Kembali')}</button></div></div>`;
  const row=(t,d,btn)=>`<div class="row"><span><b>${t}</b><small>${d}</small></span>${btn}</div>`;
  let h='';
- if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio · v__VER__</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}<button data-m="menu">Multiplayer</button><button data-e="menu">Ending</button>${S.xtreme?'<button data-a="go" data-v="xtreme:0" style="background:linear-gradient(#5a0d2a,#14040a);border-color:#ff3b5c;color:#ff8095">XTREME</button>':''}${S.secret?'<button data-x="panel">Secret mode</button>':''}</div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
+ if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio · v__VER__</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}${S.duel?'<button data-dkbuka="1">Black Ninja</button>':''}<button data-m="menu">Multiplayer</button><button data-e="menu">Ending</button>${S.xtreme?'<button data-a="go" data-v="xtreme:0" style="background:linear-gradient(#5a0d2a,#14040a);border-color:#ff3b5c;color:#ff8095">XTREME</button>':''}${S.secret?'<button data-x="panel">Secret mode</button>':''}</div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
  if(name==='play')h=wrap(T('Main'),row('Campaign','Taklukkan 5 wilayah',`<button data-a="map">Peta</button>`)+row('Endless Survival','Rekor gelombang: '+S.best,`<button data-a="go" data-v="endless:0">${T('Main')}</button>`)+row('Tournament','Lawan AI bertingkat',['Perunggu','Perak','Emas'].map((n,i)=>`<button data-a="go" data-v="tour:${i}" ${i>S.tour?'disabled':''}>${n}</button>`).join('')));
  if(name==='map')h=wrap('Peta Wilayah',['Lembah Jamur','Rawa Racun','Hutan Bara','Tebing Kelam','Takhta Gerhana'].map((n,i)=>row((i+1)+'. '+n,i<S.camp?'Sudah ditaklukkan':i===S.camp?'Siap diserang':'Terkunci',`<button data-a="go" data-v="campaign:${i}" ${i>S.camp?'disabled':''}>${T('Serang')}</button>`)).join(''));
  if(name==='armory')h=wrap(T('Gudang Senjata'),`<div>Poin upgrade: <b>${S.pts}</b></div>`+Object.entries(UPS).map(([k,[t,d]])=>{const l=S.up[k],c=1+(l/2|0);return row(t+' Lv '+l+'/5',d,`<button data-a="up" data-v="${k}" ${l>=5||S.pts<c?'disabled':''}>${l>=5?'Maks':c+' poin'}</button>`)}).join(''));
@@ -595,7 +595,7 @@ addEventListener('resize',resize);
 let last=0;
 function loop(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;clock+=dt;syncSong();syncMenu();chatter(dt);
- if(oldEl){requestAnimationFrame(loop);return}
+ if(oldEl||Duel.aktif()){requestAnimationFrame(loop);return}
  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
  loadTick(dt);collapseTick(dt);
  if(movie)drawMovie(dt);else if(G){if(!paused&&!loading){if(!G.hero){if(keys.ArrowLeft)cam-=500*dt*S.sens;if(keys.ArrowRight)cam+=500*dt*S.sens}update(dt)}drawBattle();hud()}else if(cine)drawCinema(dt);else drawTitle();
