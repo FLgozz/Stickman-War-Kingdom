@@ -53,11 +53,17 @@ function buildPad(sys){
  };
  for(const n of ['touchstart','touchmove','touchend','touchcancel'])pad.addEventListener(n,update,{passive:false});
 }
+const gagal=(t)=>{const m=document.getElementById('msg');m.style.background='#000';m.style.zIndex=10000;m.textContent=t};
+for(const n of ['error','unhandledrejection'])addEventListener(n,(e)=>{const t=String(e.reason?.message||e.reason||e.message||'');
+ if(/memory|allocation|RangeError|quota/i.test(t))gagal('HP kehabisan memori untuk memuat game ini. Tutup aplikasi lain lalu coba lagi. ('+t.slice(0,80)+')')});
 addEventListener('message',e=>{
  if(e.source!==parent||!e.data?.rom||window.EJS_player)return;
  const d=e.data, msg=document.getElementById('msg');
  Object.assign(window,{EJS_player:'#game',EJS_core:d.core,EJS_gameUrl:d.rom,EJS_gameName:d.rom.name,EJS_biosUrl:d.bios||'',EJS_pathtodata:new URL('data/',location.href).href,
-  EJS_startOnLoaded:true,EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+  EJS_startOnLoaded:true,EJS_cacheConfig:{enabled:false}, /* jangan simpan salinan game: boros memori */
+  EJS_ready:()=>{const r=window.EJS_emulator.downloadType.rom;
+   /* hanya ZIP yang perlu dibongkar; disk CD ratusan MB diteruskan apa adanya */
+   if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
  document.body.appendChild(s);
