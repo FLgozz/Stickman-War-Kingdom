@@ -84,7 +84,7 @@ function oldGet(){
  <p>Game homebrew buatan penggemar. Cek harga dan izinnya di halaman tiap game, lalu pakai "Add file game".</p></div>`;
 }
 async function oldShelf(k){
- oldSys=k;oldPlaying=false;if(oldSong&&oldSong.paused)oldSong.play().catch(()=>{});
+ oldIdle();oldSys=k;oldPlaying=false;if(oldSong&&oldSong.paused)oldSong.play().catch(()=>{});
  let all=[];try{all=(await oldTx('readonly',o=>o.getAll())).filter(x=>x.sys===k)}catch(e){}
  if(!oldEl||oldSys!==k)return;
  const games=all.filter(x=>!isBios(k,x.name)), bios=all.length>games.length;
@@ -142,6 +142,8 @@ async function prepareRom(k,name,blob){
  if((k==='sms'||k==='gg')&&extOf(out)==='bin')out=out.replace(/bin$/i,k);
  return {file:new File([await zipRead(blob,x)],out)};
 }
+/* kembali dari emulator: tampilkan lagi halaman game */
+function oldIdle(){$('#app').classList.remove('emu-main');try{AC?.resume()}catch(e){}}
 function oldWhy(text){
  oldPlaying=false;
  oldEl.innerHTML=`<div class="old-scr"><h2>Game belum bisa dimuat</h2><p>${esc(text)}</p><button data-og="quit">‹ Kembali ke daftar</button></div>`;
@@ -169,7 +171,7 @@ async function oldPlay(id){
   try{const r=await prepareRom(oldSys,x.name,x.blob);if(!oldEl)return;if(r.why)return oldWhy(r.why);rom=r.file}
   catch(e){return oldWhy('File tidak bisa dibuka: '+e.message)}
  }
- oldPlaying=true;oldSong?.pause();
+ oldPlaying=true;oldSong?.pause();$('#app').classList.add('emu-main');try{AC?.suspend()}catch(e){}
  oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
  const fr=oldEl.querySelector('iframe'), file=r=>r&&new File([r.blob],r.name);
  fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom,bios:file(b),volume:S.sfx??1},'*');fr.focus()};

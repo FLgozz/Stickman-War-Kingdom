@@ -8,7 +8,7 @@ const CODES={
  '1998':'https://youtu.be/Qgkq2iOzYzI?is=H9j75_ljvnPr3uxk',
  '1000':'https://youtu.be/i3EFT4SZPo0?is=UBLdKZWyJdMV7Oo0',
  '4545':'https://youtu.be/MDYplmzCs1w?is=U23CfuabHthcQOb5'};
-let secretEl=null,wasPaused=false,taps=0,tapAt=0,tapTimer=0,linkTimer=0;
+let secretEl=null,wasPaused=false,taps=0,tapAt=0,holdTimer=0,held=false,linkTimer=0;
 function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;$('#app').appendChild(d);setTimeout(()=>d.remove(),2800)}
 function overlay(html,cls){
  if(!secretEl){wasPaused=paused;secretEl=document.createElement('div');secretEl.id='secret';$('#app').appendChild(secretEl)}
@@ -58,9 +58,9 @@ function secretTap(){
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('.logo')){
-  const now=Date.now();taps=now-tapAt<1500?taps+1:1;tapAt=now;clearTimeout(tapTimer);
-  if(taps>=10){taps=0;audio();sfx.coin();openOld()}
-  else if(taps>=5)tapTimer=setTimeout(secretTap,900); /* tunggu dulu: mungkin lanjut sampai 10 */
+  if(held){held=false;return} /* lepas dari tahan lama bukan ketukan */
+  const now=Date.now();taps=now-tapAt<1500?taps+1:1;tapAt=now;
+  if(taps>=5)secretTap();
   return;
  }
  const b=e.target.closest('[data-x]');if(!b)return;
@@ -76,3 +76,17 @@ document.addEventListener('click',e=>{
  if(a==='kill'){for(const u of G.units)if(u.team<0)u.hp=0;G.spawnQ=[];return closeSecret()}
  if(a==='win'){closeSecret();paused=false;end(true)}
 });
+
+/* tahan judul 10 detik untuk Play Old Games; hitung mundur muncul setelah 2 detik */
+function lepasTahan(){clearInterval(holdTimer);holdTimer=0}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.logo')||G)return;
+ lepasTahan();held=false;const mulai=Date.now();
+ holdTimer=setInterval(()=>{
+  const t=Date.now()-mulai;
+  if(t>=10000){lepasTahan();held=true;taps=0;audio();sfx.coin();openOld()}
+  else if(t>=2000)toast('Tahan terus... '+Math.ceil((10000-t)/1000));
+ },250);
+});
+for(const n of ['pointerup','pointercancel'])document.addEventListener(n,lepasTahan);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.logo'))e.preventDefault()});

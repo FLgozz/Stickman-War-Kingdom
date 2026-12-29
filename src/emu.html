@@ -6,6 +6,7 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
 #game{width:100%;height:100%}
+canvas{image-rendering:pixelated}
 :root{--dx:0px}
 @media (min-width:600px){:root{--dx:40px}}
 .ejs_virtualGamepad_parent{display:none!important}
@@ -13,7 +14,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #msg:empty{display:none}
 #tahap{position:absolute;left:0;right:0;top:16px;z-index:10001;text-align:center;font-weight:700;padding:0 60px;text-shadow:0 1px 4px #000;pointer-events:none}
 #pad div{position:fixed;z-index:9999}
-#pad [data-i]{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0007;border:2px solid #ffffffb0;box-shadow:0 0 0 2px #0008;text-shadow:0 1px 3px #000;font-weight:800;width:58px;height:58px;touch-action:none}
+#pad [data-i]{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0007;border:2px solid #ffffffb0;font-weight:800;width:58px;height:58px;touch-action:none}
 #pad [data-i].on{background:#ffffffaa;color:#000}
 #pad .d{border-radius:10px;width:52px;height:52px}
 #pad .m{border-radius:20px;height:30px;width:74px;font-size:12px}
@@ -64,16 +65,25 @@ const tahap=(t)=>{document.getElementById('tahap').textContent=t};
    dialihkan ke penyimpanan: hanya potongan yang diminta yang diambil, paling banyak 16 MB disimpan. */
 function dariPenyimpanan(file){
  const BLOK=1<<19, ADA=new Map();
+ const simpan=(n,b)=>{ADA.set(n,b);if(ADA.size>32)ADA.delete(ADA.keys().next().value)};
+ const DIAMBIL=new Set();
+ /* tiga potongan berikutnya diambil di sela-sela frame, supaya game tidak berhenti menunggu */
+ const siapkan=(n)=>{
+  for(let k=n+1;k<=n+3&&k*BLOK<file.size;k++){
+   if(ADA.has(k)||DIAMBIL.has(k))continue;DIAMBIL.add(k);
+   Blob.prototype.arrayBuffer.call(file.slice(k*BLOK,(k+1)*BLOK)).then((a)=>{if(!ADA.has(k))simpan(k,new Uint8Array(a))}).catch(()=>{}).finally(()=>DIAMBIL.delete(k));
+  }
+ };
  const blok=(n)=>{
   let b=ADA.get(n);
-  if(b){ADA.delete(n);ADA.set(n,b);return b}
+  if(b){ADA.delete(n);ADA.set(n,b);siapkan(n);return b}
   const url=URL.createObjectURL(file.slice(n*BLOK,(n+1)*BLOK)), x=new XMLHttpRequest();
   try{x.open('GET',url,false);x.overrideMimeType('text/plain; charset=x-user-defined');x.send()}
   catch(err){gagal('HP ini tidak bisa membaca game langsung dari penyimpanan ('+String(err.message||err).slice(0,80)+')');throw err}
   finally{URL.revokeObjectURL(url)}
   const t=x.responseText;b=new Uint8Array(t.length);
   for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i)&255;
-  ADA.set(n,b);if(ADA.size>32)ADA.delete(ADA.keys().next().value);
+  simpan(n,b);siapkan(n);
   return b;
  };
  return (stream,buffer,offset,length,position)=>{
@@ -100,6 +110,7 @@ function pasangDisk(file){
   return new ArrayBuffer(16); /* isi sementara, langsung diganti di atas */
  };
 }
+if(matchMedia('(pointer:coarse)').matches)Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>1});
 addEventListener('message',e=>{
  if(e.source!==parent||!e.data?.rom||window.EJS_player)return;
  const d=e.data, msg=document.getElementById('msg');
@@ -109,7 +120,10 @@ addEventListener('message',e=>{
    /* sidik jari seluruh isi file tidak perlu karena cache dimatikan; hitungannya lambat untuk disk CD */
    window.EJS_emulator.storageCache.generateCacheKey=(u)=>'rom-'+d.rom.name+'-'+u.length;
    /* hanya ZIP yang perlu dibongkar; disk CD ratusan MB diteruskan apa adanya */
-   if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';tahap('');if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+   if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled',rewindEnabled:'disabled',
+   genesis_plus_gx_frameskip:'auto',genesis_plus_gx_audio_filter:'disabled',
+   mgba_frameskip:'auto',
+   'fbneo-frameskip-type':'Auto','fbneo-fm-interpolation':'disabled','fbneo-sample-interpolation':'disabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';tahap('');if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
  if(d.rom.size>3e7&&!/\.zip$/i.test(d.rom.name)){d.rom.arrayBuffer=pasangDisk(d.rom);tahap('Memuat mesin...')}
  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};

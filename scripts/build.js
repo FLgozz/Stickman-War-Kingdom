@@ -19,7 +19,13 @@ const endings = fs.readFileSync('src/endings.js', 'utf8')
 const ENGINE = fs.existsSync('vendor/emulatorjs/loader.js');
 fs.mkdirSync('dist/emu', { recursive: true });
 fs.copyFileSync('src/emu.html', 'dist/emu/index.html');
-if (ENGINE) fs.cpSync('vendor/emulatorjs', 'dist/emu/data', { recursive: true });
+if (ENGINE) {
+  fs.cpSync('vendor/emulatorjs', 'dist/emu/data', { recursive: true });
+  // penyangga suara mesin dinaikkan dari 64 ke 128 ms agar tidak putus-putus di HP kelas bawah
+  const js = 'dist/emu/data/emulator.min.js', src = fs.readFileSync(js, 'utf8');
+  if (!src.includes('audio_latency = 64')) throw new Error('setelan audio_latency tidak ditemukan di mesin emulator');
+  fs.writeFileSync(js, src.replace('audio_latency = 64', 'audio_latency = 128'));
+}
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
 const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE)
   .replace('__CORES__', JSON.stringify(ENGINE ? fs.readdirSync('vendor/emulatorjs/cores').filter((f) => f.endsWith('-wasm.data')).map((f) => f.replace('-wasm.data', '')) : []));
