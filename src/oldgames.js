@@ -89,7 +89,8 @@ async function oldShelf(k){
  if(!oldEl||oldSys!==k)return;
  const games=all.filter(x=>!isBios(k,x.name)), bios=all.length>games.length;
  oldEl.innerHTML=`<div class="old-scr"><button class="old-back" data-og="home">‹ Kembali</button><h2>${OLD_SYS[k].name}</h2>
- <label class="old-add">+ Add file game<input type="file" id="oldfile" multiple hidden></label>
+ <label class="old-add" tabindex="0">+ Add file game<input type="file" id="oldfile" multiple hidden></label>
+ <div class="old-opsi"><button data-og="map">🎮 Mapping tombol</button><button data-og="stick">${labelStik()}</button></div>
  ${k==='neogeo'?`<p>${bios?'BIOS neogeo.zip sudah ada.':'Neo Geo butuh BIOS. Tambahkan juga file neogeo.zip milikmu lewat tombol di atas.'}</p>`:''}
  ${k==='segacd'?`<p>${bios?'BIOS sudah ada: '+esc(all.filter(x=>isBios(k,x.name)).map(x=>x.name).join(', ')):'Sega CD butuh BIOS. Tambahkan file BIOS .bin milikmu lewat tombol di atas.'} Game: .chd, .iso, atau .cue + .bin dalam satu .zip.</p>`:''}
  ${games.length?games.map(x=>`<div class="old-item"><button class="old-name" data-og="play" data-v="${esc(x.id)}">▶ ${esc(x.name)}</button><button data-og="del" data-v="${esc(x.id)}" aria-label="Hapus">✕</button></div>`).join(''):'<p class="old-none">No game</p>'}</div>`;
@@ -142,8 +143,90 @@ async function prepareRom(k,name,blob){
  if((k==='sms'||k==='gg')&&extOf(out)==='bin')out=out.replace(/bin$/i,k);
  return {file:new File([await zipRead(blob,x)],out)};
 }
+/* ---------- mapping tombol keyboard & gamepad, dan pilihan D-pad atau joystick ---------- */
+/* [indeks RetroPad, nama, tombol keyboard, tombol gamepad] */
+const ARAH=[[4,'Atas','ArrowUp','b12 a1-'],[5,'Bawah','ArrowDown','b13 a1+'],[6,'Kiri','ArrowLeft','b14 a0-'],[7,'Kanan','ArrowRight','b15 a0+']];
+const DUA=(a,b,tengah)=>[[0,a,'KeyZ','b0'],[8,b,'KeyX','b1'],...tengah];
+const SELSTA=[[2,'Select','ShiftRight','b8'],[3,'Start','Enter','b9']];
+const GEN=[[1,'A','KeyZ','b2'],[0,'B','KeyX','b0'],[8,'C','KeyC','b1'],[10,'X','KeyA','b4'],[9,'Y','KeyS','b3'],[11,'Z','KeyD','b5'],[2,'Mode','ShiftRight','b8'],[3,'Start','Enter','b9']];
+const OLD_KEYS={genesis:GEN,segacd:GEN,nes:DUA('B','A',SELSTA),gbc:DUA('B','A',SELSTA),
+ gba:DUA('B','A',[[10,'L','KeyA','b4'],[11,'R','KeyS','b5'],...SELSTA]),
+ sms:DUA('1','2',[[3,'Pause','Enter','b9']]),gg:DUA('1','2',[[3,'Start','Enter','b9']]),
+ neogeo:[[0,'A','KeyZ','b0'],[8,'B','KeyX','b1'],[1,'C','KeyC','b2'],[9,'D','KeyV','b3'],[2,'Coin','ShiftRight','b8'],[3,'Start','Enter','b9']]};
+const simpanan=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function oldMap(k){
+ const m={kb:{},gp:{}};
+ for(const [i,,kb,gp] of [...ARAH,...OLD_KEYS[k]]){m.kb[i]=[kb];m.gp[i]=gp.split(' ')}
+ const s=simpanan('oldmap-'+k,null);
+ if(s){Object.assign(m.kb,s.kb);Object.assign(m.gp,s.gp)}
+ return m;
+}
+const PADNAMA=['A','B','X','Y','LB','RB','LT','RT','Select','Start','L3','R3','D-pad atas','D-pad bawah','D-pad kiri','D-pad kanan','Home'];
+const namaPad=v=>v[0]==='b'?PADNAMA[+v.slice(1)]||'Tombol '+v.slice(1):(v==='a0-'?'Stik kiri ◀':v==='a0+'?'Stik kiri ▶':v==='a1-'?'Stik kiri ▲':v==='a1+'?'Stik kiri ▼':'Sumbu '+v.slice(1));
+const namaKb=c=>c.replace(/(Shift|Control|Alt)(Left|Right)/,(_,n,s)=>n+(s==='Left'?' kiri':' kanan')).replace(/^Key|^Digit/,'').replace(/^Arrow(.*)/,(_,a)=>({Up:'▲',Down:'▼',Left:'◀',Right:'▶'})[a]);
+function padAktif(){
+ const s=new Set();
+ for(const g of navigator.getGamepads?.()||[]){if(!g)continue;
+  g.buttons.forEach((b,i)=>{if(b.pressed)s.add('b'+i)});
+  g.axes.forEach((v,i)=>{if(i<4&&Math.abs(v)>.55)s.add('a'+i+(v<0?'-':'+'))});
+ }
+ return s;
+}
+let mapWait=null;
+const kirim=(d)=>oldEl?.querySelector('iframe')?.contentWindow.postMessage({set:d},'*');
+const labelStik=()=>simpanan('oldstick',false)?'🕹 Joystick':'✚ D-pad';
+function ubahStik(){
+ tulis('oldstick',!simpanan('oldstick',false));
+ oldEl.querySelectorAll('[data-og="stick"]').forEach(b=>b.textContent=labelStik());
+ kirim({stick:simpanan('oldstick',false)});oldEl.querySelector('iframe')?.focus();
+}
+function mapDraw(focus){
+ let el=oldEl.querySelector('.old-map');
+ if(!el){el=document.createElement('div');el.className='old-scr old-map';oldEl.appendChild(el);kirim({pause:true})}
+ const m=oldMap(oldSys), atas=el.scrollTop;
+ const sel=(t,i)=>{const w=mapWait&&mapWait.t===t&&mapWait.i===i;return `<button data-og="bind" data-v="${t}:${i}" class="${w?'on':''}">${w?'Tekan…':esc((m[t][i]||[]).map(t==='kb'?namaKb:namaPad).join(' / ')||'—')}</button>`};
+ el.innerHTML=`<button class="old-back" data-og="mapclose">‹ Selesai</button><h2>Mapping tombol</h2>
+ <p>${esc(OLD_SYS[oldSys].name)}. Ketuk kotak, lalu tekan tombol di keyboard atau gamepad. Esc untuk batal.</p>
+ <div class="map-row map-head"><b>Tombol game</b><span>Keyboard</span><span>Gamepad</span></div>
+ ${[...ARAH,...OLD_KEYS[oldSys]].map(([i,n])=>`<div class="map-row"><b>${n}</b>${sel('kb',i)}${sel('gp',i)}</div>`).join('')}
+ <button data-og="mapreset">Kembalikan ke awal</button>`;
+ el.scrollTop=atas;
+ if(focus)el.querySelector(`[data-v="${focus}"]`)?.focus({preventScroll:true});
+}
+function mapSet(nilai){
+ const {t,i}=mapWait, m=oldMap(oldSys);mapWait=null;
+ if(nilai){
+  /* satu tombol fisik hanya untuk satu tombol game */
+  for(const k in m[t])m[t][k]=m[t][k].filter(v=>v!==nilai);
+  m[t][i]=[nilai];tulis('oldmap-'+oldSys,m);
+ }
+ mapDraw(t+':'+i);
+}
+function mapTunggu(v){
+ const [t,i]=v.split(':'), w=mapWait={t,i:+i};mapDraw(v);
+ let lama=padAktif();
+ const cek=()=>{
+  if(mapWait!==w||!oldEl)return;
+  const now=padAktif(), baru=[...now].find(x=>!lama.has(x));lama=now;
+  if(t==='gp'&&baru)return mapSet(baru);
+  requestAnimationFrame(cek);
+ };
+ requestAnimationFrame(cek);
+}
+function mapClose(){
+ mapWait=null;oldEl.querySelector('.old-map')?.remove();
+ kirim({pause:false,map:oldMap(oldSys)});oldEl.querySelector('iframe')?.focus();
+}
+addEventListener('keydown',e=>{
+ if(!mapWait||!oldEl)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(e.repeat)return;
+ if(e.code==='Escape')mapSet(null);else if(mapWait.t==='kb'&&e.code)mapSet(e.code);
+},true);
+
 /* kembali dari emulator: tampilkan lagi halaman game */
-function oldIdle(){$('#app').classList.remove('emu-main');try{AC?.resume()}catch(e){}}
+function oldIdle(){mapWait=null;$('#app').classList.remove('emu-main');try{AC?.resume()}catch(e){}}
 function oldWhy(text){
  oldPlaying=false;
  oldEl.innerHTML=`<div class="old-scr"><h2>Game belum bisa dimuat</h2><p>${esc(text)}</p><button data-og="quit">‹ Kembali ke daftar</button></div>`;
@@ -172,9 +255,9 @@ async function oldPlay(id){
   catch(e){return oldWhy('File tidak bisa dibuka: '+e.message)}
  }
  oldPlaying=true;oldSong?.pause();$('#app').classList.add('emu-main');try{AC?.suspend()}catch(e){}
- oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
+ oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button><div class="old-tools"><button data-og="map">🎮 Mapping</button><button data-og="stick">${labelStik()}</button></div>`;
  const fr=oldEl.querySelector('iframe'), file=r=>r&&new File([r.blob],r.name);
- fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom,bios:file(b),volume:S.sfx??1},'*');fr.focus()};
+ fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom,bios:file(b),volume:S.sfx??1,map:oldMap(oldSys),stick:simpanan('oldstick',false)},'*');fr.focus()};
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-og]');if(!b||!oldEl)return;
@@ -182,6 +265,11 @@ document.addEventListener('click',async e=>{
  if(a==='exit')return closeOld();
  if(a==='home')return oldHome();
  if(a==='quit')return oldShelf(oldSys); /* iframe dibuang, memori emulator bebas */
+ if(a==='stick')return ubahStik();
+ if(a==='map')return mapDraw();
+ if(a==='bind')return mapTunggu(v);
+ if(a==='mapclose')return mapClose();
+ if(a==='mapreset'){mapWait=null;try{localStorage.removeItem('oldmap-'+oldSys)}catch(e){}return mapDraw()}
  if(a==='pick')return oldPick(+v);
  if(a==='turn')return oldTurn(+v);
  if(a==='dl')return openLink(OLD_SYS[v].get);
