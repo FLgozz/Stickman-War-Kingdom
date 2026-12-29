@@ -60,18 +60,44 @@ for(const n of ['error','unhandledrejection'])addEventListener(n,(e)=>{const t=S
  if(/memory|allocation|RangeError|quota/i.test(t))gagal('HP kehabisan memori untuk memuat game ini. Tutup aplikasi lain lalu coba lagi. ('+t.slice(0,80)+')')});
 /* Tahap pemuatan ditampilkan sendiri, supaya kalau macet ketahuan di mana */
 const tahap=(t)=>{document.getElementById('tahap').textContent=t};
-/* file besar dibaca per potongan: membaca ratusan MB sekaligus bisa macet di HP */
-function bacaBertahap(file){
- return async()=>{
-  let all;try{all=new Uint8Array(file.size)}catch(err){gagal('Memori HP tidak cukup untuk file '+Math.round(file.size/1048576)+' MB ini.');throw err}
-  const STEP=4<<20;
-  for(let o=0;o<file.size;o+=STEP){
-   all.set(new Uint8Array(await Blob.prototype.arrayBuffer.call(file.slice(o,o+STEP))),o);
-   tahap(`Membaca game ${Math.min(100,Math.round((o+STEP)/file.size*100))}%`);
+/* File besar (disk CD) tidak dimasukkan ke RAM. Mesin diberi file kosong, lalu pembacaannya
+   dialihkan ke penyimpanan: hanya potongan yang diminta yang diambil, paling banyak 16 MB disimpan. */
+function dariPenyimpanan(file){
+ const BLOK=1<<19, ADA=new Map();
+ const blok=(n)=>{
+  let b=ADA.get(n);
+  if(b){ADA.delete(n);ADA.set(n,b);return b}
+  const url=URL.createObjectURL(file.slice(n*BLOK,(n+1)*BLOK)), x=new XMLHttpRequest();
+  try{x.open('GET',url,false);x.overrideMimeType('text/plain; charset=x-user-defined');x.send()}
+  catch(err){gagal('HP ini tidak bisa membaca game langsung dari penyimpanan ('+String(err.message||err).slice(0,80)+')');throw err}
+  finally{URL.revokeObjectURL(url)}
+  const t=x.responseText;b=new Uint8Array(t.length);
+  for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i)&255;
+  ADA.set(n,b);if(ADA.size>32)ADA.delete(ADA.keys().next().value);
+  return b;
+ };
+ return (stream,buffer,offset,length,position)=>{
+  const total=Math.max(0,Math.min(length,file.size-position));
+  for(let jadi=0;jadi<total;){
+   const at=position+jadi, b=blok(Math.floor(at/BLOK)), mulai=at%BLOK, n=Math.min(total-jadi,b.length-mulai);
+   if(n<=0)return jadi;
+   buffer.set(b.subarray(mulai,mulai+n),offset+jadi);jadi+=n;
   }
-  tahap('Game terbaca. Menyiapkan mesin...');
-  await new Promise((r)=>setTimeout(r,100));
-  return all.buffer;
+  return total;
+ };
+}
+function pasangDisk(file){
+ return async()=>{
+  const FS=window.EJS_emulator.gameManager.FS, tulis=FS.writeFile.bind(FS);
+  FS.writeFile=(path,data,opt)=>{
+   tulis(path,data,opt);
+   if(String(path).split('/').pop()!==file.name)return;
+   const node=FS.lookupPath(path).node, baca=dariPenyimpanan(file);
+   node.contents=new Uint8Array(0);node.usedBytes=file.size;
+   node.stream_ops={llseek:node.stream_ops.llseek,read:baca};
+   FS.writeFile=tulis;tahap('Menjalankan game...');
+  };
+  return new ArrayBuffer(16); /* isi sementara, langsung diganti di atas */
  };
 }
 addEventListener('message',e=>{
@@ -84,7 +110,7 @@ addEventListener('message',e=>{
    window.EJS_emulator.storageCache.generateCacheKey=(u)=>'rom-'+d.rom.name+'-'+u.length;
    /* hanya ZIP yang perlu dibongkar; disk CD ratusan MB diteruskan apa adanya */
    if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';tahap('');if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
- if(d.rom.size>3e7){d.rom.arrayBuffer=bacaBertahap(d.rom);tahap('Memuat mesin...')}
+ if(d.rom.size>3e7&&!/\.zip$/i.test(d.rom.name)){d.rom.arrayBuffer=pasangDisk(d.rom);tahap('Memuat mesin...')}
  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
  document.body.appendChild(s);
