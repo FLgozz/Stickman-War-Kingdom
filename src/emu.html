@@ -19,7 +19,8 @@ canvas{image-rendering:pixelated}
 #pad .d{border-radius:10px;width:52px;height:52px}
 #pad .m{border-radius:20px;height:30px;width:74px;font-size:12px}
 #pad #stik{left:calc(20px + env(safe-area-inset-left,0px) + var(--dx));bottom:26px;width:144px;height:144px;border-radius:50%;background:#0007;border:2px solid #ffffffb0;touch-action:none}
-#pad #stik i{position:absolute;left:41px;top:41px;width:58px;height:58px;border-radius:50%;background:#ffffffaa;pointer-events:none}
+#pad #stik i{position:absolute;left:41px;top:41px;width:58px;height:58px;border-radius:50%;background:#ffffffaa;pointer-events:none;will-change:transform}
+#pad #stik{contain:layout style}
 </style>
 </head>
 <body>
@@ -59,26 +60,30 @@ function buildPad(sys){
   for(const i of baru)if(!arah.has(i)){press(i,1);arah.add(i)}
  };
  /* joystick: posisi jari terhadap pusat diubah jadi 4 arah, termasuk diagonal */
- const gerak=(t,el)=>{
-  const r=el.getBoundingClientRect();let x=(t.clientX-r.left-r.width/2)/(r.width/2), y=(t.clientY-r.top-r.height/2)/(r.height/2);
+ let kotak=null,titik=null,antre=0;
+ const gerak=()=>{
+  antre=0;const el=document.getElementById('stik');if(!el||!titik)return;
+  const r=kotak;let x=(titik.x-r.left-r.width/2)/(r.width/2), y=(titik.y-r.top-r.height/2)/(r.height/2);
   const jauh=Math.hypot(x,y);if(jauh>1){x/=jauh;y/=jauh}
   el.firstChild.style.transform=`translate(${x*43}px,${y*43}px)`;
   const s=new Set();
   if(jauh>.3){const c=x/Math.hypot(x,y), d=y/Math.hypot(x,y);if(d<-.38)s.add(4);if(d>.38)s.add(5);if(c<-.38)s.add(6);if(c>.38)s.add(7)}
   setArah(s);
  };
- lepasSemua=()=>{setArah(new Set());jari=null;for(const b of held)press(+b.dataset.i,0);held.clear()};
+ lepasSemua=()=>{setArah(new Set());jari=null;titik=null;for(const b of held)press(+b.dataset.i,0);held.clear()};
  const update=e=>{
-  e.preventDefault();
+  if(e.cancelable&&e.type!=='touchmove')e.preventDefault();
   const stik=document.getElementById('stik'), now=new Set();
-  if(stik&&e.type==='touchstart')for(const t of e.changedTouches)if(jari===null&&t.target===stik)jari=t.identifier;
+  if(stik&&e.type==='touchstart')for(const t of e.changedTouches)if(jari===null&&t.target===stik){jari=t.identifier;kotak=stik.getBoundingClientRect()}
   const s=[...e.touches].find(t=>t.identifier===jari);
-  if(stik){if(s)gerak(s,stik);else{jari=null;stik.firstChild.style.transform='';setArah(new Set())}}
+  if(stik){if(s){titik={x:s.clientX,y:s.clientY};if(!antre)antre=requestAnimationFrame(gerak)}else{jari=null;titik=null;stik.firstChild.style.transform='';setArah(new Set())}}
+  /* hanya jari di joystick yang bergerak: tombol lain tidak perlu diperiksa ulang */
+  if(e.type==='touchmove'&&[...e.changedTouches].every(t=>t.identifier===jari))return;
   for(const t of e.touches){if(t.identifier===jari)continue;const b=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-i]');if(b)now.add(b)}
   for(const b of held)if(!now.has(b)){b.classList.remove('on');press(+b.dataset.i,0);held.delete(b)}
   for(const b of now)if(!held.has(b)){b.classList.add('on');press(+b.dataset.i,1);held.add(b)}
  };
- for(const n of ['touchstart','touchmove','touchend','touchcancel'])pad.addEventListener(n,update,{passive:false});
+ for(const n of ['touchstart','touchmove','touchend','touchcancel'])pad.addEventListener(n,update,{passive:n==='touchmove'});
 }
 /* keyboard & gamepad diatur sendiri sesuai mapping pemain */
 let peta={kb:{},gp:{}}, jalan=false, jeda=false;
@@ -187,7 +192,8 @@ addEventListener('message',e=>{
    mgba_frameskip:'auto',
    'fbneo-frameskip-type':'Auto','fbneo-fm-interpolation':'disabled','fbneo-sample-interpolation':'disabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_defaultControls:{0:{},1:{},2:{},3:{}},EJS_onGameStart:()=>{msg.textContent='';tahap('');jalan=true;
    /* tombol bawaan mesin dikosongkan, termasuk yang tersimpan dari versi lama */
-   window.EJS_emulator.controls={0:{},1:{},2:{},3:{}};if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+   window.EJS_emulator.controls={0:{},1:{},2:{},3:{}};
+   const gh=window.EJS_emulator.gamepad;if(gh){gh.loop=()=>{};clearTimeout(gh.timeout)}if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
  if(d.rom.size>3e7&&!/\.zip$/i.test(d.rom.name)){d.rom.arrayBuffer=pasangDisk(d.rom);tahap('Memuat mesin...')}
  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
