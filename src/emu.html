@@ -59,24 +59,25 @@ function buildPad(sys){
   for(const i of arah)if(!baru.has(i)){press(i,0);arah.delete(i)}
   for(const i of baru)if(!arah.has(i)){press(i,1);arah.add(i)}
  };
- /* joystick: posisi jari terhadap pusat diubah jadi 4 arah, termasuk diagonal */
- let kotak=null,titik=null,antre=0;
- const gerak=()=>{
-  antre=0;const el=document.getElementById('stik');if(!el||!titik)return;
-  const r=kotak;let x=(titik.x-r.left-r.width/2)/(r.width/2), y=(titik.y-r.top-r.height/2)/(r.height/2);
-  const jauh=Math.hypot(x,y);if(jauh>1){x/=jauh;y/=jauh}
-  el.firstChild.style.transform=`translate(${x*43}px,${y*43}px)`;
-  const s=new Set();
-  if(jauh>.3){const c=x/Math.hypot(x,y), d=y/Math.hypot(x,y);if(d<-.38)s.add(4);if(d>.38)s.add(5);if(c<-.38)s.add(6);if(c>.38)s.add(7)}
+ /* joystick: posisi jari diubah jadi 8 arah (4 tombol, termasuk diagonal). Bulatannya hanya digambar ulang
+    saat arah berubah: menggambar ulang di atas layar emulator mengikuti jari membuat HP lag. */
+ let kotak=null,posisi='';
+ const geser=(v)=>{if(v===posisi)return;posisi=v;const k=document.querySelector('#stik i');if(k)k.style.transform=v};
+ const gerak=(t)=>{
+  const x=(t.clientX-kotak.left-kotak.width/2)/(kotak.width/2), y=(t.clientY-kotak.top-kotak.height/2)/(kotak.height/2);
+  const jauh=Math.hypot(x,y), s=new Set();
+  if(jauh>.3){const c=x/jauh, d=y/jauh;if(d<-.38)s.add(4);if(d>.38)s.add(5);if(c<-.38)s.add(6);if(c>.38)s.add(7)}
+  const hx=s.has(7)-s.has(6), hy=s.has(5)-s.has(4), r=hx&&hy?30:43;
+  geser(hx||hy?`translate(${hx*r}px,${hy*r}px)`:'');
   setArah(s);
  };
- lepasSemua=()=>{setArah(new Set());jari=null;titik=null;for(const b of held)press(+b.dataset.i,0);held.clear()};
+ lepasSemua=()=>{setArah(new Set());geser('');jari=null;for(const b of held)press(+b.dataset.i,0);held.clear()};
  const update=e=>{
   if(e.cancelable&&e.type!=='touchmove')e.preventDefault();
   const stik=document.getElementById('stik'), now=new Set();
   if(stik&&e.type==='touchstart')for(const t of e.changedTouches)if(jari===null&&t.target===stik){jari=t.identifier;kotak=stik.getBoundingClientRect()}
   const s=[...e.touches].find(t=>t.identifier===jari);
-  if(stik){if(s){titik={x:s.clientX,y:s.clientY};if(!antre)antre=requestAnimationFrame(gerak)}else{jari=null;titik=null;stik.firstChild.style.transform='';setArah(new Set())}}
+  if(stik){if(s)gerak(s);else{jari=null;geser('');setArah(new Set())}}
   /* hanya jari di joystick yang bergerak: tombol lain tidak perlu diperiksa ulang */
   if(e.type==='touchmove'&&[...e.changedTouches].every(t=>t.identifier===jari))return;
   for(const t of e.touches){if(t.identifier===jari)continue;const b=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-i]');if(b)now.add(b)}
