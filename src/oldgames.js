@@ -105,6 +105,47 @@ async function oldAdd(files){
  if(bad)toast('File harus berformat .'+s.ext.join(', .'));
  oldShelf(oldSys);
 }
+/* File game disiapkan sendiri sebelum diberikan ke mesin, supaya pemain tidak terlempar ke menu RetroArch */
+const ROM_EXT={genesis:['md','gen','smd','bin'],nes:['nes'],sms:['sms','bin'],gg:['gg','bin','sms'],gbc:['gbc','gb'],gba:['gba']};
+const extOf=n=>n.split('.').pop().toLowerCase();
+async function zipList(blob){
+ const tail=new Uint8Array(await blob.slice(-66000).arrayBuffer()), t=new DataView(tail.buffer);
+ let e=tail.length-22;while(e>=0&&t.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error('zip rusak');
+ const n=t.getUint16(e+10,true), size=t.getUint32(e+12,true), at=t.getUint32(e+16,true);
+ const dir=new DataView(await blob.slice(at,at+size).arrayBuffer()), out=[];
+ for(let i=0,o=0;i<n;i++){
+  const len=dir.getUint16(o+28,true);
+  out.push({method:dir.getUint16(o+10,true),packed:dir.getUint32(o+20,true),at:dir.getUint32(o+42,true),name:new TextDecoder().decode(new Uint8Array(dir.buffer,o+46,len))});
+  o+=46+len+dir.getUint16(o+30,true)+dir.getUint16(o+32,true);
+ }
+ return out.filter(x=>!x.name.endsWith('/')&&!x.name.startsWith('__MACOSX'));
+}
+async function zipRead(blob,x){
+ const h=new DataView(await blob.slice(x.at,x.at+30).arrayBuffer());
+ const start=x.at+30+h.getUint16(26,true)+h.getUint16(28,true), data=blob.slice(start,start+x.packed);
+ if(x.method===0)return data;
+ if(x.method!==8)throw new Error('jenis kompresi ZIP tidak didukung');
+ return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+}
+/* hasil: {file} siap dimainkan, atau {why} alasan tidak bisa */
+async function prepareRom(k,name,blob){
+ const head=new Uint8Array(await blob.slice(0,4).arrayBuffer()), sig=String.fromCharCode(...head);
+ if(sig.startsWith('7z')||sig.startsWith('Rar'))return {why:'File ini sebenarnya arsip 7z atau RAR. Ekstrak dulu di ZArchiver, lalu tambahkan file gamenya.'};
+ if(sig.startsWith('<'))return {why:'File ini halaman web, bukan game. Unduhannya gagal, coba unduh ulang.'};
+ if(!sig.startsWith('PK'))return {file:new File([blob],name)};
+ const list=await zipList(blob), want=ROM_EXT[k];
+ const x=want.map(e=>list.find(f=>extOf(f.name)===e)).find(Boolean);
+ if(!x)return {why:`ZIP ini tidak berisi file .${want.join(' / .')}. Isinya: ${list.slice(0,6).map(f=>f.name).join(', ')||'kosong'}`};
+ let out=x.name.split('/').pop();
+ /* beberapa file berakhiran .bin: mesin Sega menentukan konsol dari akhiran nama */
+ if((k==='sms'||k==='gg')&&extOf(out)==='bin')out=out.replace(/bin$/i,k);
+ return {file:new File([await zipRead(blob,x)],out)};
+}
+function oldWhy(text){
+ oldPlaying=false;
+ oldEl.innerHTML=`<div class="old-scr"><h2>Game belum bisa dimuat</h2><p>${esc(text)}</p><button data-og="quit">‹ Kembali ke daftar</button></div>`;
+}
 async function oldPlay(id){
  if(!OLD_ENGINE||!OLD_CORES.includes(CORE_FILE[OLD_SYS[oldSys].core]||OLD_SYS[oldSys].core))return toast('Mesin untuk konsol ini belum terpasang di versi ini');
  const x=await oldTx('readonly',o=>o.get(id));
@@ -116,10 +157,22 @@ async function oldPlay(id){
   b={blob:r.blob,name:cdBiosName(r.name)};
  }
  if(!x||!oldEl)return;
+ let rom;
+ if(oldSys==='neogeo'){
+  /* mesin arcade mengenali game dari nama ZIP; tambahan seperti " (1)" dibuang */
+  const name=x.name.toLowerCase().replace(/\s*\(\d+\)(?=\.zip$)/,'');
+  if(!b)return oldWhy('Neo Geo butuh BIOS. Tambahkan file neogeo.zip milikmu lewat "Add file game", lalu coba lagi.');
+  if(!/^[a-z0-9_]{2,16}\.zip$/.test(name))return oldWhy(`Nama "${x.name}" tidak dikenali mesin arcade. Pakai nama set aslinya, contohnya kof98.zip atau mslug.zip, lalu tambahkan lagi.`);
+  rom=new File([x.blob],name);
+ }else if(oldSys==='segacd')rom=new File([x.blob],x.name);
+ else{
+  try{const r=await prepareRom(oldSys,x.name,x.blob);if(!oldEl)return;if(r.why)return oldWhy(r.why);rom=r.file}
+  catch(e){return oldWhy('File tidak bisa dibuka: '+e.message)}
+ }
  oldPlaying=true;oldSong?.pause();
  oldEl.innerHTML=`<iframe title="Emulator" allow="autoplay; gamepad; fullscreen" src="${location.protocol==='file:'?'http://127.0.0.1:8766/index.html':'emu/index.html'}"></iframe><button class="old-back old-quit" data-og="quit">✕</button>`;
  const fr=oldEl.querySelector('iframe'), file=r=>r&&new File([r.blob],r.name);
- fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom:file(x),bios:file(b),volume:S.sfx??1},'*');fr.focus()};
+ fr.onload=()=>{fr.contentWindow.postMessage({sys:oldSys,core:OLD_SYS[oldSys].core,rom,bios:file(b),volume:S.sfx??1},'*');fr.focus()};
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-og]');if(!b||!oldEl)return;
