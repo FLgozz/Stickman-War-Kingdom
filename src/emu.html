@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 .ejs_virtualGamepad_parent{display:none!important}
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 #msg:empty{display:none}
+#tahap{position:absolute;left:0;right:0;top:16px;z-index:10001;text-align:center;font-weight:700;padding:0 60px;text-shadow:0 1px 4px #000;pointer-events:none}
 #pad div{position:fixed;z-index:9999}
 #pad [data-i]{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0007;border:2px solid #ffffffb0;box-shadow:0 0 0 2px #0008;text-shadow:0 1px 3px #000;font-weight:800;width:58px;height:58px;touch-action:none}
 #pad [data-i].on{background:#ffffffaa;color:#000}
@@ -22,6 +23,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 <div id="game"></div>
 <div id="msg">Memuat...</div>
 <div id="pad"></div>
+<div id="tahap" role="status"></div>
 <script>
 // Indeks tombol RetroPad: 0 B, 1 Y, 2 Select, 3 Start, 4-7 arah, 8 A, 9 X, 10 L, 11 R
 // --dx menggeser tombol arah menjauhi tepi layar (hanya saat layar cukup lebar)
@@ -56,14 +58,33 @@ function buildPad(sys){
 const gagal=(t)=>{const m=document.getElementById('msg');m.style.background='#000';m.style.zIndex=10000;m.textContent=t};
 for(const n of ['error','unhandledrejection'])addEventListener(n,(e)=>{const t=String(e.reason?.message||e.reason||e.message||'');
  if(/memory|allocation|RangeError|quota/i.test(t))gagal('HP kehabisan memori untuk memuat game ini. Tutup aplikasi lain lalu coba lagi. ('+t.slice(0,80)+')')});
+/* Tahap pemuatan ditampilkan sendiri, supaya kalau macet ketahuan di mana */
+const tahap=(t)=>{document.getElementById('tahap').textContent=t};
+/* file besar dibaca per potongan: membaca ratusan MB sekaligus bisa macet di HP */
+function bacaBertahap(file){
+ return async()=>{
+  let all;try{all=new Uint8Array(file.size)}catch(err){gagal('Memori HP tidak cukup untuk file '+Math.round(file.size/1048576)+' MB ini.');throw err}
+  const STEP=4<<20;
+  for(let o=0;o<file.size;o+=STEP){
+   all.set(new Uint8Array(await Blob.prototype.arrayBuffer.call(file.slice(o,o+STEP))),o);
+   tahap(`Membaca game ${Math.min(100,Math.round((o+STEP)/file.size*100))}%`);
+  }
+  tahap('Game terbaca. Menyiapkan mesin...');
+  await new Promise((r)=>setTimeout(r,100));
+  return all.buffer;
+ };
+}
 addEventListener('message',e=>{
  if(e.source!==parent||!e.data?.rom||window.EJS_player)return;
  const d=e.data, msg=document.getElementById('msg');
  Object.assign(window,{EJS_player:'#game',EJS_core:d.core,EJS_gameUrl:d.rom,EJS_gameName:d.rom.name,EJS_biosUrl:d.bios||'',EJS_pathtodata:new URL('data/',location.href).href,
   EJS_startOnLoaded:true,EJS_cacheConfig:{enabled:false}, /* jangan simpan salinan game: boros memori */
   EJS_ready:()=>{const r=window.EJS_emulator.downloadType.rom;
+   /* sidik jari seluruh isi file tidak perlu karena cache dimatikan; hitungannya lambat untuk disk CD */
+   window.EJS_emulator.storageCache.generateCacheKey=(u)=>'rom-'+d.rom.name+'-'+u.length;
    /* hanya ZIP yang perlu dibongkar; disk CD ratusan MB diteruskan apa adanya */
-   if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+   if(!/\.zip$/i.test(d.rom.name))r.dontExtractIfCore.push(window.EJS_emulator.getCore())},EJS_defaultOptions:{webgl2Enabled:'enabled'},EJS_threads:false,EJS_volume:d.volume,EJS_dontExtractBIOS:true,EJS_onGameStart:()=>{msg.textContent='';tahap('');if(matchMedia('(pointer:coarse)').matches)buildPad(d.sys)}});
+ if(d.rom.size>3e7){d.rom.arrayBuffer=bacaBertahap(d.rom);tahap('Memuat mesin...')}
  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
  s.onload=()=>{msg.textContent=''};s.onerror=()=>{msg.textContent='Mesin emulator belum terpasang di versi ini.'};
  document.body.appendChild(s);
