@@ -32,6 +32,7 @@ const duel = fs.readFileSync('src/duel.js', 'utf8').replace('__DTITLE__', has('d
   .replace('__DMAP__', has('duel_map.mp3')).replace('__DBATTLE__', has('duel_battle.mp3'));
 fs.copyFileSync('src/pemburu.html', 'dist/pemburu.html'); // lobby Malam Gerhana (uji)
 fs.copyFileSync('src/pemburu-match.js', 'dist/pemburu-match.js');
+fs.copyFileSync('src/pemburu-suara.js', 'dist/pemburu-suara.js');
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
 const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE)
   .replace('__CORES__', JSON.stringify(ENGINE ? fs.readdirSync('vendor/emulatorjs/cores').filter((f) => f.endsWith('-wasm.data')).map((f) => f.replace('-wasm.data', '')) : []));
