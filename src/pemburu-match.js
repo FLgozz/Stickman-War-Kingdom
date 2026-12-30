@@ -1,4 +1,4 @@
-/* ---------- Malam Gerhana: pertandingan ----------
+/* ---------- Kekerasan di Malam Hari: pertandingan ----------
    Satu perangkat (host) menjalankan seluruh aturan; pemain lain mengirim gerak dan tombol, lalu menerima keadaan. */
 'use strict';
 const Match=(()=>{

@@ -30,7 +30,7 @@ for (const f of ['duel_title.mp3', 'duel_map.mp3', 'duel_battle.mp3'])
   if (has(f)) fs.copyFileSync('assets/music/' + f, 'dist/' + f);
 const duel = fs.readFileSync('src/duel.js', 'utf8').replace('__DTITLE__', has('duel_title.mp3'))
   .replace('__DMAP__', has('duel_map.mp3')).replace('__DBATTLE__', has('duel_battle.mp3'));
-fs.copyFileSync('src/pemburu.html', 'dist/pemburu.html'); // lobby Malam Gerhana (uji)
+fs.copyFileSync('src/pemburu.html', 'dist/pemburu.html'); // lobby Kekerasan di Malam Hari (uji)
 fs.copyFileSync('src/pemburu-match.js', 'dist/pemburu-match.js');
 fs.copyFileSync('src/pemburu-suara.js', 'dist/pemburu-suara.js');
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');

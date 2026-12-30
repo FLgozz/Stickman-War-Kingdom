@@ -1,4 +1,4 @@
-/* ---------- Malam Gerhana: lagu dan suara kertas (semuanya dibuat lewat WebAudio, tanpa file) ---------- */
+/* ---------- Kekerasan di Malam Hari: lagu dan suara kertas (semuanya dibuat lewat WebAudio, tanpa file) ---------- */
 'use strict';
 const Lagu=(()=>{
 let keluar=null,derau=null,level='lobby',ketuk=0,berikut=0;
