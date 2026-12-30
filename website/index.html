@@ -89,6 +89,16 @@ footer{text-align:center;color:var(--dim);border-top:1px solid var(--line);paddi
     <small><b>Android:</b> buka file yang terunduh, lalu izinkan "Instal dari sumber tidak dikenal" kalau diminta.</small>
     <small><b>Windows 64-bit:</b> tidak perlu instal, langsung jalankan. Kalau muncul "Windows protected your PC", klik More info lalu Run anyway. Tekan F11 untuk keluar dari layar penuh.</small>
   </section>
+
+  <section class="get" id="update">
+    <p class="when">Update is coming..</p>
+    <p id="upd-ket">🔒 Terkunci. Akan terbuka kalau developernya update. Stay tune!</p>
+    <form id="upd-form">
+      <input id="upd-kode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode update" placeholder="Kode" style="font:inherit;color:inherit;background:#0006;border:2px solid var(--line);border-radius:8px;padding:10px 14px;max-width:100%">
+      <button type="submit" class="tester">Buka</button>
+    </form>
+    <small id="upd-hasil" role="status"></small>
+  </section>
 </main>
 <footer>© 2026 Eclipeage studio · ProjectKingdom.id</footer>
 <dialog id="tes" aria-labelledby="warn">
@@ -140,6 +150,11 @@ const army=document.getElementById('army');let h='';
 for(let i=0;i<6;i++)for(const [x,f] of [[40+i*52,1],[860-i*52,-1]]){const y=112+(i%2)*8;
  h+=`<g transform="translate(${x} ${y}) scale(${f} 1)"><circle cy="-58" r="10" fill="#140b16"/><path d="M0-50L0-24L-11 0M0-24L11 0M0-42L16-32L24-48M24-48L38-78"/></g>`}
 army.innerHTML=h;
+/* bagian update: hanya sidik kodenya yang disimpan */
+document.getElementById('upd-form').onsubmit=async e=>{e.preventDefault();
+ const i=document.getElementById('upd-kode'), h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(i.value.trim().toLowerCase().replace(/\s+/g,' ')));
+ const benar=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')==='21f8d3882e2e9610e757256a86fb47fd4c9751d34f183029aa0b200f8b0f23b6';
+ document.getElementById('upd-hasil').textContent=benar?'Kode benar! Update belum dibuka, stay tune!':'Kode salah.';i.value=''};
 </script>
 </body>
 </html>

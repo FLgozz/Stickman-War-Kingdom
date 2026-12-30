@@ -117,6 +117,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: actions/download-artifact@v4
         with:
           name: apk-publik
@@ -128,6 +130,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./package.json').version")
+          # perubahan website saja tidak mengganti file unduhan yang sudah dirilis
+          if gh release view "v$V" >/dev/null 2>&1 && git diff --quiet HEAD^ HEAD -- . ':!website' ':!.github'; then exit 0; fi
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" perang-patung.apk perang-patung-pc.exe --clobber
           else
