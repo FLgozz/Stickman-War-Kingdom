@@ -98,6 +98,7 @@ footer{text-align:center;color:var(--dim);border-top:1px solid var(--line);paddi
       <button type="submit" class="tester">Buka</button>
     </form>
     <small id="upd-hasil" role="status"></small>
+    <p id="upd-unduh" hidden><a href="https://github.com/FLgozz/Stickman-War-Kingdom/releases/download/v0.5.3-beta/perang-patung-beta.apk" style="display:inline-block;font-weight:700;text-decoration:none;color:var(--fg);border:3px solid var(--gold);border-radius:8px;background:linear-gradient(#e8473a,#8f1d18);padding:14px 26px">Download APK 0.5.3 Beta</a><br><small>Versi uji coba, masih mungkin ada bug. Hapus versi lama dulu (simpanan game ikut terhapus).</small></p>
   </section>
 </main>
 <footer>© 2026 Eclipeage studio · ProjectKingdom.id</footer>
@@ -154,7 +155,7 @@ army.innerHTML=h;
 document.getElementById('upd-form').onsubmit=async e=>{e.preventDefault();
  const i=document.getElementById('upd-kode'), h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(i.value.trim().toLowerCase().replace(/\s+/g,' ')));
  const benar=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')==='21f8d3882e2e9610e757256a86fb47fd4c9751d34f183029aa0b200f8b0f23b6';
- document.getElementById('upd-hasil').textContent=benar?'Kode benar! Update belum dibuka, stay tune!':'Kode salah.';i.value=''};
+ document.getElementById('upd-hasil').textContent=benar?'Kode benar! Versi 0.5.3 Beta terbuka.':'Kode salah.';document.getElementById('upd-unduh').hidden=!benar;i.value=''};
 </script>
 </body>
 </html>
