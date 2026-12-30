@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pasang_beta:
+        description: Pasang APK ke unduhan beta di website
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -137,7 +142,7 @@ jobs:
   rilis_beta:
     name: Rilis beta
     needs: [apk]
-    if: github.ref == 'refs/heads/lobby-pemburu'
+    if: github.ref == 'refs/heads/lobby-pemburu' && inputs.pasang_beta == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
