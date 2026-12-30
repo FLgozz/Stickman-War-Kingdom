@@ -186,8 +186,10 @@ const SUV=()=>M.a.filter(a=>!a.killer);
 function mulaiBaru(data){
  const W=bangunMap(data.map,data.benih);
  M={W,no:data.map,a:data.d.map(aktor),waktu:0,jejak:[],daya:false,selesai:false,host:data.host,peran:data.d.find(p=>p.id===ID),masuk:performance.now(),n:0,terakhir:Date.now(),acara:[],tampil:0};
- const k=killer();let s=0;
- for(const a of M.a){const t=a.killer?W.spawn[0]:W.spawn.slice(1).sort((p,q)=>jarak(q,k)-jarak(p,k))[s++%3];a.x=t.x+(a.killer?0:s*.4);a.z=t.z;
+ let s=0;
+ const k=killer(),awal=M.a.find(a=>a.killer);awal.x=W.spawn[0].x;awal.z=W.spawn[0].z;
+ const jauhDulu=W.spawn.slice(1).sort((p,q)=>jarak(q,awal)-jarak(p,awal));
+ for(const a of M.a){const t=a.killer?W.spawn[0]:jauhDulu[0],n=a.killer?0:s++;a.x=t.x+(a.killer?0:n%2?.6:-.6);a.z=t.z+(a.killer?0:n<2?.6:-.6); /* survivor berkumpul di titik terjauh dari killer */
   if(punyaP(a,'tahan'))a.sehat=1;
   if(a.killer)a.av={...AV0,...[{kulit:4,atasan:4,warnaAtasan:0,warnaCelana:1,rambut:3,warnaRambut:0},{kulit:2,atasan:0,warnaAtasan:1,warnaBelang:7,warnaCelana:0,kepala:3},{kulit:4,atasan:4,warnaAtasan:0,warnaCelana:0,rambut:3,warnaRambut:0}][a.kj]}}
  if(!lantaiLobby)lantaiLobby=true;
@@ -525,7 +527,8 @@ function detak(dt){
  const s=M.saya,k=killer();if(!k)return;
  let d=1e9;
  if(s.killer){for(const a of SUV())if(hidup(a))d=Math.min(d,jarak(s,a))}else if(hidup(s)&&!tersembunyi(k))d=jarak(s,k)/(k.frenzy>0?1.5:1);
- Lagu.setel(d<9?'dekat':d<18?'sedang':'jauh');
+ const sunyi=s.killer?false:tersembunyi(k);
+ Lagu.setel(sunyi?'diam':d<9?'dekat':d<18?'sedang':'jauh',k.kj);
  if(s.killer||d>18){$('#merah').style.opacity=0;return}
  const dekat=1-d/18;$('#merah').style.opacity=dekat*.8;
  if((detakAt-=dt)<0){detakAt=1.15-dekat*.75;bip(62,.13);setTimeout(()=>bip(50,.12),140)}
@@ -552,7 +555,7 @@ function buatHud(){aksiL='';
  <div id="perk">${s.perk.map(p=>`<span title="${PERK[p][1]}">${PERK[p][1].split(' ').map(w=>w[0]).join('').slice(0,3)}</span>`).join('')}</div>
  <div id="hidup"></div><div id="progres" hidden><i></i><span></span></div><div id="skill" hidden><i></i></div>
  <button id="aksi" aria-label="Aksi"></button><button id="item" disabled aria-label="Item (menyusul)">item</button>
- <button id="jongkok" aria-label="Jongkok"><svg viewBox="0 0 24 24"><circle cx="13" cy="6" r="2"/><path d="M12 9l-3 5 5 1 1 5M9 14l-4 5"/></svg></button>
+ <button id="jongkok" aria-label="Jongkok"><svg viewBox="0 0 24 24"><circle cx="14" cy="8" r="2"/><path d="M12 11l-5 3 5 2v4h3M13 12l3 2 3-1M5 20h5"/></svg></button>
  <button id="keluarM">Keluar</button>${s.killer?KILLER[s.kj].s.map((x,i)=>`<button class="skl" id="s${i+1}"><svg viewBox="0 0 24 24">${IKONS[x[0]]}</svg><small></small></button>`).join(''):''}`;
  document.body.classList.toggle('kl',!!s.killer);
  for(const no of [1,2]){const b=$('#s'+no);if(b)b.onpointerdown=e=>{e.preventDefault();no===1?tekanan1++:tekanan2++}}

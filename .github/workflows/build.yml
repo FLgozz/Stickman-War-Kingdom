@@ -60,6 +60,7 @@ jobs:
       - name: APK publik untuk website (memakai lagu orisinal)
         run: |
           cp assets/music/battle_original.mp3 dist/battle.mp3
+          rm -f dist/km_*.mp3
           for f in duel_title duel_map duel_battle; do cp assets/music/${f}_original.mp3 dist/$f.mp3; done
           npx cap copy android
           (cd android && ./gradlew assembleDebug --no-daemon)
@@ -86,6 +87,7 @@ jobs:
       - name: Siapkan folder aplikasi (lagu orisinal)
         run: |
           cp assets/music/battle_original.mp3 dist/battle.mp3
+          rm -f dist/km_*.mp3
           for f in duel_title duel_map duel_battle; do cp assets/music/${f}_original.mp3 dist/$f.mp3; done
           cp -r dist pc/app
           V=$(node -p "require('./package.json').version")

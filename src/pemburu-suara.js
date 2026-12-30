@@ -40,12 +40,25 @@ const POLA={
   if(i%8===4)desis(t,.14,.4,1700,.8);if(i%2===0)desis(t,.03,.14,8000,3);
   nada(hz([15,16,15,19,15,16,21,16][i%8]+(i%32<16?0:1)),t,.13,.13,'sawtooth',.005);
   if(i%32===0){nada(hz(39),t,1.4,.09,'square',.05,hz(33));nada(hz(40),t,1.4,.07,'square',.05,hz(34))}}]};
+/* lagu dari file; kalau filenya tidak ada, pakai lagu buatan di atas */
+const BERKAS={lobby:'km_lobby.mp3',0:'km_cutter.mp3',1:'km_runner.mp3',2:'km_silent.mp3'}, PUTAR={}, KERAS={lobby:.7,jauh:.16,sedang:.45,dekat:1,diam:0};
+let trek='lobby',sentuh=false;
+addEventListener('pointerdown',()=>sentuh=true,{capture:true});
+function putarFile(){
+ if(!sentuh)return;
+ if(!PUTAR[trek]){const a=new Audio(BERKAS[trek]);a.loop=true;a.volume=0;a.onerror=()=>a.gagal=true;PUTAR[trek]=a}
+ for(const k in PUTAR){const a=PUTAR[k];if(a.gagal)continue;
+  const mau=k===String(trek)&&!document.hidden?KERAS[level]*Math.min(1,S.suara):0;
+  a.volume=Math.max(0,Math.min(1,a.volume+(mau-a.volume)*.15));
+  if(mau>0){if(a.paused)a.play().catch(()=>{})}else if(a.volume<.02&&!a.paused)a.pause()}
+}
 setInterval(()=>{
- if(!AC||!siap()||!level||document.hidden)return;
+ putarFile();
+ if(!PUTAR[trek]?.gagal||level==='diam'||!AC||!siap()||document.hidden)return;
  const [jeda,main]=POLA[level];
  if(berikut<AC.currentTime)berikut=AC.currentTime+.05;
  while(berikut<AC.currentTime+.25){main(ketuk++,berikut);berikut+=jeda}
 },60);
 addEventListener('pointerdown',siap,{capture:true});
-return {kertas,setel(l){if(l!==level){level=l;ketuk=0}},get level(){return level}};
+return {kertas,setel(l,kj){const t=l==='lobby'?'lobby':kj;if(t!==trek){trek=t;if(PUTAR[t]?.paused)PUTAR[t].currentTime=0}if(l!==level){level=l;ketuk=0}},get level(){return level},get trek(){return trek},get putar(){return PUTAR}};
 })();
