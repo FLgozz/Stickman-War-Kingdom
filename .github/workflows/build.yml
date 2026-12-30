@@ -60,7 +60,6 @@ jobs:
       - name: APK publik untuk website (memakai lagu orisinal)
         run: |
           cp assets/music/battle_original.mp3 dist/battle.mp3
-          rm -f dist/km_*.mp3
           for f in duel_title duel_map duel_battle; do cp assets/music/${f}_original.mp3 dist/$f.mp3; done
           npx cap copy android
           (cd android && ./gradlew assembleDebug --no-daemon)
@@ -87,7 +86,6 @@ jobs:
       - name: Siapkan folder aplikasi (lagu orisinal)
         run: |
           cp assets/music/battle_original.mp3 dist/battle.mp3
-          rm -f dist/km_*.mp3
           for f in duel_title duel_map duel_battle; do cp assets/music/${f}_original.mp3 dist/$f.mp3; done
           cp -r dist pc/app
           V=$(node -p "require('./package.json').version")
@@ -134,6 +132,30 @@ jobs:
             gh release upload "v$V" perang-patung.apk perang-patung-pc.exe --clobber
           else
             gh release create "v$V" perang-patung.apk perang-patung-pc.exe --target "$GITHUB_SHA" --title "Perang Patung $V" --notes "Perang Patung $V untuk Android (.apk) dan Windows (.exe)" --latest
+          fi
+
+  rilis_beta:
+    name: Rilis beta
+    needs: [apk]
+    if: github.ref == 'refs/heads/lobby-pemburu'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-publik
+      - name: Pasang APK beta sebagai pra-rilis (tidak menggantikan rilis utama)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          mv perang-patung.apk perang-patung-beta.apk
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" perang-patung-beta.apk --clobber
+          else
+            gh release create "v$V" perang-patung-beta.apk --target "$GITHUB_SHA" --title "Perang Patung 0.5.3 Beta" --notes "Versi beta, masih uji coba." --prerelease --latest=false
           fi
 
   web:
