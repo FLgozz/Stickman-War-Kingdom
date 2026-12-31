@@ -33,6 +33,7 @@ const duel = fs.readFileSync('src/duel.js', 'utf8').replace('__DTITLE__', has('d
 fs.copyFileSync('src/pemburu.html', 'dist/pemburu.html'); // lobby Kekerasan di Malam Hari (uji)
 fs.copyFileSync('src/pemburu-match.js', 'dist/pemburu-match.js');
 fs.copyFileSync('src/pemburu-suara.js', 'dist/pemburu-suara.js');
+for (const f of ['pemburu-model.js', 'pemburu-sinema.js']) fs.copyFileSync('src/' + f, 'dist/' + f);
 for (const f of ['lobby','cutter','runner','silent']) fs.copyFileSync(`assets/music/km_${f}.mp3`, `dist/km_${f}.mp3`);
 if (has('old.mp3')) fs.copyFileSync('assets/music/old.mp3', 'dist/old.mp3');
 const old = fs.readFileSync('src/oldgames.js', 'utf8').replace('__OLD__', has('old.mp3')).replace('__ENGINE__', ENGINE)

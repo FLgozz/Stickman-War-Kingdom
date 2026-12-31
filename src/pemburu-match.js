@@ -144,7 +144,6 @@ function duniaItem(dt){
 function peluruDari(a,dt){if(a.item!=='pistol'||a.isi>=3)return;a.kerjaan+=dt;if(a.kerjaan>=8){a.kerjaan=0;a.isi++;pesanUntuk(a,'Dapat 1 peluru.')}}
 
 let M=null; /* keadaan pertandingan */
-let lantaiLobby=null;
 const jarak=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const acakDari=n=>()=>(n=(n*16807)%2147483647)/2147483647;
 
@@ -240,8 +239,8 @@ function lihatan(a,b){ /* tidak terhalang tembok tinggi */
 function aktor(d,i){
  const k=d.killer;
  return {id:d.id,nama:d.nama,killer:k,bot:d.bot,av:d.av,perk:(d.perk||[]).filter(p=>PERK[p]).slice(0,3),tk:clamp(d.tk|0,0,2),
-  x:0,z:0,y:0,vy:0,yaw:0,fase:0,cepat:0,sehat:2,st:'bebas',pose:'',vault:null,kerja:null,stun:0,buta:0,cd:0,winded:0,boost:[],pakai:{},rantai:0,rt:0,sembuh:0,prog:0,lolos:false,bawa:null,pegang:0,
-  input:{mx:0,mz:0,lari:false,jongkok:false,n:0,n1:0,n2:0,n3:0,kam:Math.PI},tekan:0,tekan1:0,tekan2:0,tekan3:0,
+  x:0,z:0,y:0,vy:0,yaw:0,fase:0,cepat:0,sehat:2,st:'bebas',pose:'',vault:null,kerja:null,stun:0,buta:0,cd:0,winded:0,siap:0,tebas:0,kena:false,kaget:0,jp:0,vp:0,boost:[],pakai:{},rantai:0,rt:0,sembuh:0,prog:0,lolos:false,bawa:null,pegang:0,
+  input:{mx:0,mz:0,lari:false,jongkok:false,th:false,n:0,n1:0,n2:0,n3:0,kam:Math.PI},tekan:0,tekan1:0,tekan2:0,tekan3:0,
   item:!d.killer&&ITEM[d.it]?d.it:'',isi:!d.killer&&ITEM[d.it]?ITEM[d.it][2]:0,icd:0,tangkis:0,on:0,sorot:0,segel:0,mk:0,adrC:0,adrB:0,lambat:0,kilat:0,kerjaan:0,baru:null,silau:0,kam:Math.PI,
   kj:clamp(d.kj|0,0,2),hilang:0,rage:0,frenzy:0,token:0,korban:[],buru:0,cd1:0,cd2:0,lelah:0,terjang:0,diskon:0,anti:0,coba:0,aura:{},skill:null,berun:0,cek:4,jejak:0,dikejar:0,kebal:0,bot_:{t:0,jalur:[],tuju:null}};
 }
@@ -262,8 +261,9 @@ function mulaiBaru(data){
  for(const a of M.a){const t=a.killer?W.spawn[0]:jauhDulu[0],n=a.killer?0:s++;a.x=t.x+(a.killer?0:n%2?.6:-.6);a.z=t.z+(a.killer?0:n<2?.6:-.6); /* survivor berkumpul di titik terjauh dari killer */
   if(punyaP(a,'tahan'))a.sehat=1;
   if(a.killer)a.av={...AV0,...[{kulit:4,atasan:4,warnaAtasan:0,warnaCelana:1,rambut:3,warnaRambut:0},{kulit:2,atasan:0,warnaAtasan:1,warnaBelang:7,warnaCelana:0,kepala:3},{kulit:4,atasan:4,warnaAtasan:0,warnaCelana:0,rambut:3,warnaRambut:0}][a.kj]}}
- if(!lantaiLobby)lantaiLobby=true;
+ W.ks=k.bot?[0,2,4]:[];
  muatDunia(W.lampu,W.kabut);
+ M.tahan=performance.now()+3000;muat(3000,`${W.nama} · Killer: ${KILLER[k.kj].n}`);
  tutup();document.body.classList.add('main');nonton=-1;$('#nonton').hidden=true;
  yaw=aku.yaw=0;masuk.lari=false;$('#lari').classList.remove('on');jongkok=false;tekanan=tekanan1=tekanan2=tekanan3=0;
  M.saya=M.a.find(a=>a.id===ID);yaw=M.saya.yaw+Math.PI;
@@ -301,11 +301,11 @@ function lakukan(a){
  if(c.j==='ronta'){a.prog+=.07;return}
  if(c.j==='bebaskan'){a.coba++;if(Math.random()<.04){a.st='bebas';a.sehat=1;a.x+=.6;padatkan(a);tambah(a,.3,3,'hit');suara('kabur',a)}else{a.rt=Math.max(1,a.rt-5);suara('gagal',a)}return}
  if(c.j==='bangkit'){if(!punyaP(a,'tahan'))a.pakai.bangkit=1;a.kerja={j:'bangkit'};return}
- if(c.j==='pukul'){if(a.cd<=0){a.cd=a.frenzy>0?1.3:2.1;a.pose='pukul';a.pegang=.45}return}
+ if(c.j==='pukul'){if(a.cd<=0&&!a.siap&&!a.tebas)a.siap=.01;return}
  if(c.j==='angkat'){const s=c.o;a.bawa=s.id;s.st='dibawa';s.prog=0;s.kerja=null;a.cd=1;return}
  if(c.j==='rantai'){const s=M.a.find(s=>s.id===a.bawa);a.bawa=null;dirantai(s,c.o);return}
  if(c.j==='pecah'){a.kerja={j:'pecah',o:c.o};return}
- if(c.j==='jatuhkan'){const p=c.o;p.st=1;suara('palet',p);
+ if(c.j==='jatuhkan'){const p=c.o;p.st=1;a.jp=.45;suara('palet',p);
   const k=killer();if(k&&jarak(k,p)<1.7&&k.stun<=0&&k.rage<=0){if(k.frenzy>0)akhiriFrenzy(k);k.terjang=0;k.hilang=0;k.stun=2.5;k.kerja=null;lepasBawaan(k,p);if(punyaP(a,'runtuh')&&a.winded<=0){tambah(a,t3(a,.3,.4,.5),3);a.winded=30}}
   if(k)for(const s of SUV())if(hidup(s)&&punyaP(s,'kayu')&&!(s.pakai.kayu>M.waktu)){s.pakai.kayu=M.waktu+20;lihatAura(s,k.id,2)}
   for(const x of M.a)if(x!==a||true)padatkan(x);return}
@@ -341,22 +341,29 @@ function dirantai(s,h){
  s.coba=0;s.rantai++;s.x=h.x;s.z=h.z;s.y=tinggi(M.W,h.x,h.z);s.kerja=null;s.prog=0;
  if(s.rantai>=3)return mati(s);
  s.st='dirantai';s.rt=s.rantai===1?60:30;suara('rantai',s);
+ if(M.W.ks.includes(M.W.rantai.indexOf(h)))gantunganRaja(k);
  for(const o of SUV())if(o!==s&&hidup(o)){if(punyaP(o,'kutuk'))o.sembuh=Math.min(.99,o.sembuh+(o.sehat<2?t3(o,.1,.2,.3):0))}
  if(punyaP(s,'hiasan'))s.pakai.hias=(s.pakai.hias||0)+1;
 }
+/* King Scourge: gantung di tiang bertanda, generator paling maju mundur 25% dan yang memperbaikinya ketahuan */
+function gantunganRaja(k){
+ const g=M.W.gen.filter(g=>!g.jadi&&g.p>0).sort((a,b)=>b.p-a.p)[0];if(!g)return;
+ g.p=Math.max(0,g.p-.25);suara('ledak',g);
+ for(const s of SUV())if(s.kerja?.j==='gen'&&s.kerja.o===g){s.kerja=null;s.skill=null;s.kaget=.5;lihatAura(k,s.id,4);pesanUntuk(s,'King Scourge! Generatormu meledak.')}
+}
 function mati(s){s.st='mati';s.kerja=null;s.skill=null;suara('mati',s)}
 function kenaPukul(k,s,cengkeram){
- if(s.tangkis>0&&!cengkeram){s.tangkis=0;s.kilat=.6;if(k.frenzy>0)akhiriFrenzy(k);k.stun=2.5;k.cd=2.5;tambah(s,.3,2,'hit');suara('tangkis',s);pesanUntuk(s,'Tangkisan sempurna!');return}
+ if(s.tangkis>0&&!cengkeram){s.tangkis=0;s.kilat=.7;if(k.frenzy>0)akhiriFrenzy(k);k.stun=2.5;k.cd=2.5;tambah(s,.3,2,'hit');suara('tangkis',s);pesanUntuk(s,'Tangkisan sempurna!');return}
  s.mk=0;s.segel=0;
  if(s.kebal>0&&!cengkeram){s.kebal=0;k.cd=2.5;suara('pukul',s);return}
  if(k.frenzy>0){
   if(k.korban.includes(s.id)){akhiriFrenzy(k);return}
-  k.korban.push(s.id);k.token=Math.min(4,k.token+1);k.frenzy=13;k.cd=1.3;suara('pukul',s);s.kerja=null;s.skill=null;
+  s.kaget=.5;k.korban.push(s.id);k.token=Math.min(4,k.token+1);k.frenzy=13;k.cd=1.3;suara('pukul',s);s.kerja=null;s.skill=null;
   if(k.token>=4){s.sehat=0;s.st='sekarat';s.sembuh=0;s.vault=null;akhiriFrenzy(k)}
   else{if(s.sehat===2)s.sehat=1;tambah(s,.4,2,'hit')}
   return;
  }
- s.kebal=0;s.kerja=null;s.skill=null;s.berun=0;k.cd=2.6;suara('pukul',s);
+ s.kebal=0;s.kerja=null;s.skill=null;s.berun=0;s.kaget=.5;k.cd=2.6;suara('pukul',s);
  if(s.sehat===2){
   s.sehat=1;let v=.5,d=2;
   if(punyaP(s,'waktu')){v+=t3(s,.01,.02,.05);if(s.winded<=0){d+=t3(s,2,3,4);s.winded=50}}
@@ -370,6 +377,18 @@ function pulih(s,oleh){ /* satu tingkat */
  s.sembuh=0;if(oleh)s.pakai.perawat=oleh.id;
 }
 
+/* serangan killer: angkat tangan selama tombol ditahan, lalu tebas ke bawah. Jangkauannya lebar supaya tidak meleset saat Survivor mengecoh */
+function seranganJalan(a,dt){
+ if(a.siap>0){a.siap+=dt;
+  if(a.hilang>0||a.stun>0||a.bawa||a.st!=='bebas')a.siap=0;
+  else if(a.siap>1.6||a.siap>.22&&!a.input.th){a.siap=0;a.tebas=.4;a.kena=false;a.cd=a.frenzy>0?1.3:2.1;suara('ayun',a)}}
+ if(a.tebas>0){a.tebas-=dt;
+  if(!a.kena&&a.tebas<.35&&a.tebas>.06){
+   const s=M.a.find(s=>{if(s.killer||s.st!=='bebas'||Math.abs(s.y-a.y)>1.5)return false;const d=jarak(a,s);return d<2.6&&(d<1.35||Math.cos(Math.atan2(s.x-a.x,s.z-a.z)-a.yaw)>.05)&&lihatan(a,s)});
+   if(s){a.kena=true;kenaPukul(a,s)}
+   M.klon=M.klon.filter(c=>jarak(a,c)>=2.2)}
+  if(a.tebas<=0){a.tebas=0;if(!a.kena&&a.frenzy>0)akhiriFrenzy(a)}}
+}
 /* ----- satu langkah aturan (hanya di host) ----- */
 function langkah(dt){
  const W=M.W,k=killer();M.waktu+=dt;
@@ -378,7 +397,7 @@ function langkah(dt){
  const sisa=SUV().filter(hidup);
  for(const a of M.a){
   for(const x in a.aura){a.aura[x]-=dt;if(a.aura[x]<=0)delete a.aura[x]}
-  a.winded=Math.max(0,a.winded-dt);a.stun=Math.max(0,a.stun-dt);a.cd=Math.max(0,a.cd-dt);a.kebal=Math.max(0,a.kebal-dt);
+  a.winded=Math.max(0,a.winded-dt);a.stun=Math.max(0,a.stun-dt);a.cd=Math.max(0,a.cd-dt);a.kebal=Math.max(0,a.kebal-dt);a.kaget=Math.max(0,a.kaget-dt);a.jp=Math.max(0,a.jp-dt);if(!a.vault)a.vp=0;
   a.boost=a.boost.filter(b=>(b[1]-=dt)>0);
   for(const x of ['hilang','rage','cd1','cd2','lelah','anti'])a[x]=Math.max(0,a[x]-dt);
   if(a.frenzy>0){a.frenzy-=dt;if(a.frenzy<=0)akhiriFrenzy(a)}
@@ -392,12 +411,10 @@ function langkah(dt){
   while(a.tekan1<I.n1){a.tekan1++;pakaiSkill(a,1)}
   while(a.tekan2<I.n2){a.tekan2++;pakaiSkill(a,2)}
   while(a.tekan3<I.n3){a.tekan3++;pakaiItem(a)}
-  if(a.pegang>0){a.pegang-=dt;if(a.pegang<=.2&&a.pose==='pukul'){ /* jendela kena */
-     a.pose='';if(a.hilang>0)continue;const s=M.a.find(s=>!s.killer&&s.st==='bebas'&&jarak(a,s)<1.9&&Math.abs(s.y-a.y)<1.2&&Math.cos(Math.atan2(s.x-a.x,s.z-a.z)-a.yaw)>.35&&lihatan(a,s));if(s)kenaPukul(a,s);else if(a.frenzy>0)akhiriFrenzy(a);
-     M.klon=M.klon.filter(c=>jarak(a,c)>=1.9)}}
+  if(a.killer)seranganJalan(a,dt);
   if(a.st==='dirantai'){a.rt-=dt;if(a.rt<=0){a.rantai++;if(a.rantai>=3)mati(a);else{a.rt=30}}a.cepat=0;continue}
   if(a.st==='dibawa'){a.x=k.x;a.z=k.z;a.y=k.y+1.2;a.yaw=k.yaw;a.prog+=dt*.03;a.cepat=0;if(a.prog>=1){k.bawa=null;k.stun=3;a.st='bebas';a.sehat=1;a.y=k.y;a.x+=.8;padatkan(a)}continue}
-  if(a.vault){const v=a.vault;v.t+=dt;const u=Math.min(1,v.t/v.lama);a.x=v.x0+(v.x1-v.x0)*u;a.z=v.z0+(v.z1-v.z0)*u;a.y=tinggi(W,a.x,a.z)+Math.sin(u*Math.PI)*.8;a.cepat=2;if(u>=1){a.y=tinggi(W,a.x,a.z);selesaiVault(a)}continue}
+  if(a.vault){const v=a.vault;v.t+=dt;const u=Math.min(1,v.t/v.lama);a.vp=u;a.x=v.x0+(v.x1-v.x0)*u;a.z=v.z0+(v.z1-v.z0)*u;a.y=tinggi(W,a.x,a.z)+Math.sin(u*Math.PI)*.8;a.cepat=2;if(u>=1){a.y=tinggi(W,a.x,a.z);selesaiVault(a)}continue}
   /* gravitasi dan jatuh */
   const lantai=tinggi(W,a.x,a.z);
   if(a.y>lantai+.001||a.vy>0){a.vy-=16*dt;a.y+=a.vy*dt;a.jatuhDari=Math.max(a.jatuhDari||0,a.y);
@@ -413,12 +430,14 @@ function langkah(dt){
   /* gerak */
   let v=0;const m=Math.min(1,Math.hypot(I.mx,I.mz));
   if(a.stun<=0){
-   if(a.killer)v=lajuKiller(a);
+   if(a.killer){v=lajuKiller(a);if(a.tebas>.14)v=Math.max(v,KILLER[a.kj].v*1.2);else if(a.siap>0)v*=.92}
    else if(a.st==='sekarat')v=.7;
    else{v=I.jongkok?1.4*(punyaP(a,'ular')?1+t3(a,.8,.9,1):1):I.lari?4.3:2.5;for(const b of a.boost)v*=1+b[0];if(punyaP(a,'tinggal')&&M.daya)v*=1+t3(a,.05,.06,.07);if(a.lambat>0)v*=.55;if(a.segel>0)v=0}
   }
   if(a.kerja&&m>.25)a.kerja=null,a.skill=null;
+  const hadap=a.killer&&!a.bot; /* killer pemain: badan mengikuti arah pandang (first person) */
   if(m>.15&&v&&!a.kerja){if(!a.remote)langkahkan(a,I.mx/Math.max(m,1e-3)*m*v,I.mz/Math.max(m,1e-3)*m*v,dt)}else if(!a.remote)a.cepat=0;
+  if(hadap&&a.stun<=0)a.yaw=I.kam;
   if(!a.killer){
    a.pose=a.st==='sekarat'?'sekarat':a.kerja?'kerja':I.jongkok?'jongkok':'';
    /* jejak darah */
@@ -427,7 +446,7 @@ function langkah(dt){
    /* tukang kayu: tegakkan palet */
    if(punyaP(a,'kayu')&&I.jongkok&&a.st==='bebas'){const p=W.palet.find(p=>p.st===1&&jarak(a,p)<1.8);if(p){a.pakai.tegak=(a.pakai.tegak||0)+dt;if(a.pakai.tegak>t3(a,5,4,3)){p.st=0;a.pakai.tegak=0}}else a.pakai.tegak=0}
    perkPasif(a,k,sisa,dt);
-  }else if(a.pegang<=0)a.pose=a.bawa?'bawa':'';
+  }else a.pose=a.bawa?'bawa':'';
   if(a.kerja)kerjakan(a,dt);
   if(a.skill){a.skill.t+=dt;if(a.skill.t>a.skill.lama){a.skill=null;hasilSkill(a,0)}}
  }
@@ -572,7 +591,8 @@ function otakKiller(a,dt){
  const B=a.bot_,I=a.input,W=M.W;
  if(a.stun>0||a.kerja){diam(a);return}
  const c=cari(a);
- if(a.bawa){const h=W.rantai.slice().sort((x,y)=>jarak(a,x)-jarak(a,y))[0];if(c&&c.j==='rantai'){I.n++;return}return ke(a,h,dt,true)}
+ if(a.bawa){const nilai=h=>jarak(a,h)*(W.ks.includes(W.rantai.indexOf(h))?.55:1);
+  const h=W.rantai.filter(h=>!M.a.some(s=>s.st==='dirantai'&&jarak(s,h)<.6)).sort((x,y)=>nilai(x)-nilai(y))[0]||W.rantai[0];if(c&&c.j==='rantai'){I.n++;return}return ke(a,h,dt,true)}
  if(c&&c.j==='angkat'){I.n++;return}
  const tipu=M.klon.find(k=>jarak(a,k)<16&&lihatan(a,k));
  if(tipu){if(jarak(a,tipu)<1.6){M.klon.splice(M.klon.indexOf(tipu),1);a.cd=1.6}else ke(a,tipu,dt,true);return}
@@ -594,7 +614,20 @@ function otakKiller(a,dt){
 }
 
 /* ----- suara ----- */
-const BUNYI={palet:[90,.3],pecah:[70,.35],pukul:[130,.25],rantai:[60,.6],mati:[55,1.2],kabur:[700,.5],gen:[520,.7],daya:[300,1],gerbang:[220,.8],cek:[1200,.12],pas:[800,.08],hebat:[1400,.15],gagal:[80,.5],awas:[950,.3],hilang:[420,.4],amuk:[75,.9],terjang:[180,.35],hunus:[1500,.12],tangkis:[2100,.35],klik:[700,.05],segel:[330,.5],suntik:[1100,.15],tembak:[120,.2],portal:[260,.6],monyet:[140,.7],silau:[1800,.4]};
+/* suara buatan: desir tebasan, dan dentang pedang katana */
+function desis(lama,f0,f1,keras,mulai=0){
+ if(!S.suara)return;try{AC=AC||new AudioContext();AC.resume();const t=AC.currentTime+mulai,n=Math.ceil(AC.sampleRate*lama),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.6;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+lama);g.gain.value=keras;
+  s.connect(f).connect(g).connect(AC.destination);s.start(t)}catch(e){}
+}
+function katana(){
+ desis(.16,1800,7000,.7); /* sabetan */
+ if(!S.suara)return;try{const t=AC.currentTime+.09;
+  for(const [f,k,l] of [[2093,.16,1.1],[3136,.11,.8],[4698,.08,.6],[5274,.05,.4],[1244,.07,.5]]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*(1+Math.random()*.006);g.gain.setValueAtTime(k,t);g.gain.exponentialRampToValueAtTime(.0005,t+l);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+l)}
+  desis(.06,6000,3000,.6,.09)}catch(e){}
+}
+const BUNYI={ayun:[1,1],ledak:[1,1],palet:[90,.3],pecah:[70,.35],pukul:[130,.25],rantai:[60,.6],mati:[55,1.2],kabur:[700,.5],gen:[520,.7],daya:[300,1],gerbang:[220,.8],cek:[1200,.12],pas:[800,.08],hebat:[1400,.15],gagal:[80,.5],awas:[950,.3],hilang:[420,.4],amuk:[75,.9],terjang:[180,.35],hunus:[1500,.12],tangkis:[2100,.35],klik:[700,.05],segel:[330,.5],suntik:[1100,.15],tembak:[120,.2],portal:[260,.6],monyet:[140,.7],silau:[1800,.4]};
 function pesanUntuk(s,t){if(s.id===ID)pesan(t)}
 const HANYA_SAYA=['cek','pas','hebat','awas'];
 function suara(n,di){M.acara.push({n,id:di?.id,x:di?.x,z:di?.z,i:++M.n});if(M.acara.length>8)M.acara.shift();bunyikan(M.acara.at(-1))}
@@ -603,6 +636,9 @@ function bunyikan(e){
  if(!M||e.i<=sudah)return;sudah=e.i;
  const s=M.saya;if(HANYA_SAYA.includes(e.n)&&e.id!==ID)return;
  const d=e.x===undefined?0:Math.hypot(e.x-s.x,e.z-s.z);if(d>35&&!['daya','mati','gen'].includes(e.n))return;
+ if(e.n==='tangkis'){katana();return}
+ if(e.n==='ayun'){desis(.22,500,2600,.3);return}
+ if(e.n==='ledak'){desis(.7,900,80,.5);return}
  const [f,l]=BUNYI[e.n];bip(f,l);
  if(e.n==='daya')pesan('Gerbang berdaya! Buka gerbang dan kabur.');
 }
@@ -612,7 +648,7 @@ let radarAt=0;
 function detak(dt){
  const s=M.saya,k=killer();if(!k)return;
  if(s.item==='radar'&&s.on&&hidup(s)){const r=jarak(s,k);if(r<45&&(radarAt-=dt)<0){radarAt=.1+r/45*1.4;bip(1500,.05)}}
- const terang=$('#silau');if(terang)terang.style.opacity=s.killer&&s.silau>6.2?.92:0;
+ const terang=$('#silau');if(terang)terang.style.opacity=s.killer&&s.silau>6.2?.92:M.a.some(a=>a.kilat>.55&&(a===s||s.killer&&jarak(a,s)<4))?.6:0;
  let d=1e9;
  if(s.killer){for(const a of SUV())if(hidup(a))d=Math.min(d,jarak(s,a))}else if(hidup(s)&&!tersembunyi(k))d=jarak(s,k)/(k.frenzy>0?1.5:1);
  const sunyi=s.killer?false:tersembunyi(k);
@@ -623,7 +659,7 @@ function detak(dt){
 }
 
 /* ----- tombol dan HUD ----- */
-let jongkok=false,tekanan=0,tekanan1=0,tekanan2=0,tekanan3=0;
+let jongkok=false,tahan=false,tekanan=0,tekanan1=0,tekanan2=0,tekanan3=0;
 const CAKAR='<svg class="cakar" viewBox="0 0 20 20"><path d="M4 2q4 8 3 16M10 1q4 9 3 17M16 3q2 7 1 14"/></svg>',GANTUNG='<svg class="kait" viewBox="0 0 20 20"><path d="M10 1v9a4 4 0 11-4 4M7 1h6"/></svg>';
 function wajah(a){
  const k=KULIT[a.av.kulit],r=CAT[a.av.warnaRambut];
@@ -647,13 +683,15 @@ function buatHud(){aksiL='';
  <button id="keluarM">Keluar</button>${s.killer?KILLER[s.kj].s.map((x,i)=>`<button class="skl" id="s${i+1}"><svg viewBox="0 0 24 24">${IKONS[x[0]]}</svg><small></small></button>`).join(''):''}`;
  document.body.classList.toggle('kl',!!s.killer);
  for(const no of [1,2]){const b=$('#s'+no);if(b)b.onpointerdown=e=>{e.preventDefault();no===1?tekanan1++:tekanan2++}}
- $('#aksi').onpointerdown=e=>{e.preventDefault();tekanan++};
+ $('#aksi').onpointerdown=e=>{e.preventDefault();tekanan++;tahan=true;try{e.target.setPointerCapture(e.pointerId)}catch(_){}};
+ $('#aksi').onpointerup=$('#aksi').onpointercancel=$('#aksi').onlostpointercapture=()=>tahan=false;
  $('#skill').onpointerdown=e=>{e.preventDefault();tekanan++};
  $('#jongkok').onpointerdown=e=>{e.preventDefault();jongkok=!jongkok;$('#jongkok').classList.toggle('on',jongkok)};
  $('#item').onpointerdown=e=>{e.preventDefault();tekanan3++};
  $('#keluarM').onclick=()=>{if($('#keluarM').textContent==='Yakin?'){akhiri();keluarRuang()}else $('#keluarM').textContent='Yakin?'};
 }
-addEventListener('keydown',e=>{if(!M||e.repeat)return;if(e.code==='KeyQ')tekanan1++;if(e.code==='KeyE')tekanan2++;if(e.code==='KeyF')tekanan3++;if(e.code==='Space'){e.preventDefault();tekanan++}if(e.code==='KeyC'){jongkok=!jongkok;$('#jongkok')?.classList.toggle('on',jongkok)}});
+addEventListener('keydown',e=>{if(!M||e.repeat)return;if(e.code==='KeyQ')tekanan1++;if(e.code==='KeyE')tekanan2++;if(e.code==='KeyF')tekanan3++;if(e.code==='Space'){e.preventDefault();tekanan++;tahan=true}if(e.code==='KeyC'){jongkok=!jongkok;$('#jongkok')?.classList.toggle('on',jongkok)}});
+addEventListener('keyup',e=>{if(e.code==='Space')tahan=false});
 const teks=(s,t)=>{const e=$(s);if(e&&e.textContent!==t)e.textContent=t};
 let aksiL='';
 function hud(){
@@ -712,7 +750,7 @@ function akhiri(){
 }
 
 /* ----- jaringan ----- */
-const RINGKAS=['x','z','y','yaw','cepat','sehat','st','pose','rantai','rt','sembuh','prog','winded','stun','kebal','bawa','cd','berun','lolos','hilang','rage','frenzy','token','buru','cd1','cd2','lelah','terjang','anti','coba','item','isi','icd','tangkis','on','segel','mk','lambat','kilat','silau','kam'];
+const RINGKAS=['x','z','y','yaw','cepat','sehat','st','pose','rantai','rt','sembuh','prog','winded','stun','kebal','bawa','cd','siap','tebas','kaget','jp','vp','berun','lolos','hilang','rage','frenzy','token','buru','cd1','cd2','lelah','terjang','anti','coba','item','isi','icd','tangkis','on','segel','mk','lambat','kilat','silau','kam'];
 let kirimAt=0;
 function siarkan(dt){
  if((kirimAt-=dt)>0||!R?.siap||!M.a.some(a=>a.remote))return;kirimAt=.1;
@@ -725,7 +763,7 @@ function terima(m){
  if(!M)return;
  if(M.host===ID){ /* masukan dari pemain lain */
   if(m.t!=='in')return;const a=M.a.find(a=>a.id===m.id&&a.remote);if(!a||![m.x,m.z,m.mx,m.mz,m.n,m.yaw].every(Number.isFinite))return;
-  const I=a.input;I.mx=clamp(m.mx,-1,1);I.mz=clamp(m.mz,-1,1);I.lari=!!m.l;I.jongkok=!!m.j;I.n=clamp(m.n,I.n,I.n+3);I.n1=clamp(m.a|0,I.n1,I.n1+3);I.n2=clamp(m.b|0,I.n2,I.n2+3);I.n3=clamp(m.c|0,I.n3,I.n3+3);if(Number.isFinite(m.k))I.kam=m.k;a.terakhir=Date.now();
+  const I=a.input;I.mx=clamp(m.mx,-1,1);I.mz=clamp(m.mz,-1,1);I.lari=!!m.l;I.jongkok=!!m.j;I.th=!!m.h;I.n=clamp(m.n,I.n,I.n+3);I.n1=clamp(m.a|0,I.n1,I.n1+3);I.n2=clamp(m.b|0,I.n2,I.n2+3);I.n3=clamp(m.c|0,I.n3,I.n3+3);if(Number.isFinite(m.k))I.kam=m.k;a.terakhir=Date.now();
   if((a.st==='bebas'||a.st==='sekarat')&&!a.vault&&!a.kerja&&a.stun<=0&&a.terjang<=0&&Math.hypot(m.x-a.x,m.z-a.z)<4){a.x=m.x;a.z=m.z;a.yaw=m.yaw;a.cepat=clamp(+m.v||0,0,9);a.fase+=.1*(3+a.cepat*1.7);padatkan(a)}
   return;
  }
@@ -750,17 +788,18 @@ function terima(m){
 function putar(dt,mx,mz){
  const s=M.saya, I=s.input, lari=masuk.lari||!!KB.ShiftLeft;
  const host=M.host===ID;
- I.mx=mx;I.mz=mz;I.lari=lari;I.jongkok=jongkok||!!KB.ControlLeft;I.n=tekanan;I.n1=tekanan1;I.n2=tekanan2;I.n3=tekanan3;I.kam=yaw+Math.PI;
+ I.mx=mx;I.mz=mz;I.lari=lari;I.jongkok=jongkok||!!KB.ControlLeft;I.n=tekanan;I.n1=tekanan1;I.n2=tekanan2;I.n3=tekanan3;I.kam=yaw+Math.PI;I.th=tahan;
+ if(s.killer&&!host&&s.stun<=0&&!s.vault)s.yaw=I.kam;
  if(host){
   for(const a of M.a)if(a.remote&&Date.now()-a.terakhir>6000){a.remote=false;a.bot=true;a.nama+=' (bot)'}
-  if(!M.selesai){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)if(!M.selesai)langkah(dt/n)}
+  if(!M.selesai&&performance.now()>M.tahan){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)if(!M.selesai)langkah(dt/n)}
   siarkan(dt);
  }else{
   /* pemain tamu: gerakkan diri sendiri dulu supaya terasa cepat */
   const m=Math.min(1,Math.hypot(mx,mz));
   if((s.st==='bebas'||s.st==='sekarat')&&!s.vault&&!s.kerja&&s.stun<=0&&!(s.terjang>0)){const v=s.killer?lajuKiller(s):s.st==='sekarat'?.7:I.jongkok?1.4:lari?4.3:2.5;if(m>.15){langkahkan(s,mx*v,mz*v,dt)}else s.cepat=0;s.y=tinggi(M.W,s.x,s.z)}
   for(const a of M.a)if(a!==s&&a.tx!==undefined){const f=Math.min(1,dt*10);a.x+=(a.tx-a.x)*f;a.z+=(a.tz-a.z)*f;a.fase+=dt*(3+a.cepat*1.7)}
-  if((kirimAt-=dt)<0&&R?.siap){kirimAt=.08;R.mq.pub(topik(),{t:'in',id:ID,x:+s.x.toFixed(2),z:+s.z.toFixed(2),yaw:+s.yaw.toFixed(2),v:+s.cepat.toFixed(1),mx:+mx.toFixed(2),mz:+mz.toFixed(2),l:lari,j:I.jongkok,n:tekanan,a:tekanan1,b:tekanan2,c:tekanan3,k:+I.kam.toFixed(2)})}
+  if((kirimAt-=dt)<0&&R?.siap){kirimAt=.08;R.mq.pub(topik(),{t:'in',id:ID,x:+s.x.toFixed(2),z:+s.z.toFixed(2),yaw:+s.yaw.toFixed(2),v:+s.cepat.toFixed(1),mx:+mx.toFixed(2),mz:+mz.toFixed(2),l:lari,j:I.jongkok,n:tekanan,a:tekanan1,b:tekanan2,c:tekanan3,h:tahan,k:+I.kam.toFixed(2)})}
   if(Date.now()-M.terakhir>7000){akhiri();pesan('Host keluar. Pertandingan dibatalkan.');return}
  }
  detak(dt);hud();if(M.selesai)selesaiLayar();
@@ -776,6 +815,7 @@ function dinamis(t){
  for(const g of W.gen){const c=g.jadi?nyala('#ffe27a'):g.p>0?hex('#c9a227'):hex('#5a4a22');
   kotak(I,g.x,1.45,g.z,.14,.9,.14,hex('#22261a'));kotak(I,g.x,2,g.z,.34,.3,.34,c);
   if(g.p>0&&!g.jadi)kotak(I,g.x,1.02+Math.sin(t*30)*.02,g.z+.46,.5*g.p+.05,.08,.02,nyala('#8ee58a'))}
+ for(const i of W.ks){const h=W.rantai[i];bentuk('bola',I,h.x,3.35+Math.sin(t*3+i)*.06,h.z-.25,.3,.3,.3,nyala('#ffb020'))}
  for(const g of W.gerbang){if(!g.buka)for(let i=-2;i<=2;i++)kotak(I,g.x+i*.6,1.7-g.p*.2,g.z-g.s*.15,.14,3.4,.14,hex('#2a2620'));
   kotak(I,g.x+2.3,1.3,g.z-g.s*.3,.3,.4,.3,M.daya?nyala(g.buka?'#8ee58a':'#ff5a3a'):hex('#3a2a22'))}
  for(const c of M.klon)orang({x:c.x,y:c.y,z:c.z,yaw:c.yaw,fase:c.fase,cepat:c.cepat,av:c.av,pose:'',killer:false},t);
@@ -783,10 +823,16 @@ function dinamis(t){
  for(const a of M.a){if(a.killer||!hidup(a))continue;const fx=Math.sin(a.kam),fz=Math.cos(a.kam),y=a.y||0;
   if(a.tangkis>0){kotak(I,a.x+fx*.6,y+1.25,a.z+fz*.6,.07,1.1,.07,nyala('#dfe8ff'));kotak(I,a.x+fx*.6,y+.7,a.z+fz*.6,.22,.09,.22,hex('#3a2416'))}
   if(a.item==='senter'&&a.on)for(let i=1;i<=9;i++)kotak(I,a.x+fx*i,tinggi(M.W,a.x+fx*i,a.z+fz*i)+.04,a.z+fz*i,.2+i*.09,.02,.2+i*.09,nyala('#fff2a8'));
-  if(a.kilat>0)for(let i=0;i<8;i++){const r=i/8*6.283,d=1-a.kilat+.4;kotak(I,a.x+Math.sin(r)*d,y+1.4+(i%2)*.4,a.z+Math.cos(r)*d,.12,.12,.12,nyala('#ffe27a'))}
+  if(a.kilat>0){const u=1-a.kilat/.7,cx=a.x+fx*.7,cz=a.z+fz*.7;
+   for(let i=0;i<18;i++){const r=i*2.4,d=u*(1.1+(i%4)*.35),s=.09*(1-u)+.02;bentuk('bola',I,cx+Math.sin(r)*d,y+1.35+Math.sin(i*1.7)*d*.8-u*u*.6,cz+Math.cos(r)*d,s,s,s,nyala(i%3?'#ffe27a':'#ffffff'))}
+   const G=mul(geser(cx,y+1.35,cz),putarY(a.kam));
+   for(let i=0;i<14;i++){const r=-1.3+i*.2+u*1.6,s=Math.sin(Math.PI*i/13)*.11*(1-u);bentuk('bola',G,Math.sin(r)*1.1,Math.cos(r)*.75,.1,s,s,s,nyala(i%2?'#cfe0ff':'#ffffff'))}
+   if(u<.3)bentuk('bola',I,cx,y+1.35,cz,.7-u,.7-u,.7-u,nyala('#ffffff'))}
   if(a.segel>0)for(let i=0;i<6;i++){const r=i/6*6.283+t*7;kotak(I,a.x+Math.sin(r)*.7,y+.2+(1-a.segel)*1.4,a.z+Math.cos(r)*.7,.14,.14,.14,nyala('#8ad8ff'))}}
  if(M.saya.killer)for(const j of M.jejak)kotak(I,j.x,j.y+.03,j.z,.3,.02,.3,nyala('#8a0a18'));
- for(const a of M.a)if(a.st!=='kabur'&&a.st!=='mati'&&!(a.killer&&a.hilang>0&&!M.saya.killer))orang(a,t);
+ for(const a of M.a)if(a.st!=='kabur'&&a.st!=='mati'&&!(a.killer&&a.hilang>0&&!M.saya.killer)&&!(POV&&a===M.saya)){
+  a.senter=a.item==='senter'&&a.on>0;a.pecah=a.killer&&a.kerja?.j==='pecah';
+  orang(a,t)}
 }
 function aura(t){
  const s=M.tonton?null:M.saya;if(!s)return;
