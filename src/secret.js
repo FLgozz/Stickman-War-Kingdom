@@ -18,6 +18,38 @@ function overlay(html,cls){
 function closeSecret(){clearTimeout(linkTimer);if(!secretEl)return;secretEl.remove();secretEl=null;paused=wasPaused}
 const box=(title,body)=>overlay(`<div class="panel"><h2>${title}</h2>${body}<button data-x="close">Tutup</button></div>`);
 const codeForm=()=>`<div class="row"><label for="code">Code</label><span style="display:flex;gap:6px;justify-content:flex-end"><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button data-x="code">OK</button></span></div>`;
+/* ---------- Kode Redeem: tiap kode sekali pakai per HP ---------- */
+const REDEEM={
+ updatecoming:()=>{S.book=true;save();show('title');bukuRahasia()},
+ freegems:()=>{S.gems+=5000;save();show('title');hadiah('+5000 Gems masuk ke dompetmu. Pakai di Toko dan Kostum.')},
+ angel:()=>{if(!S.end.angel){S.end.angel={t:0,mode:'campaign',lvl:0};save()}show('title');hadiah("Heaven's Angel Ending terbuka. Lihat di menu Ending.")}
+};
+const hadiah=teks=>box('Kode berhasil',`<p>${teks}</p>`);
+function redeemPanel(){
+ box('Kode Redeem','<small>Setiap kode hanya bisa dipakai 1 kali.</small><div class="row"><input id="redeem" maxlength="20" placeholder="Ketik kode" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode redeem"><button data-x="pakai">Pakai</button></div>');
+}
+function redeem(teks){
+ const k=teks.toLowerCase().replace(/\s+/g,''), dipakai=S.redeem||[];
+ if(!Object.hasOwn(REDEEM,k))return toast('Kode salah');
+ if(dipakai.includes(k))return toast('Kode sudah kadaluarsa');
+ S.redeem=[...dipakai,k];save();sfx.coin();closeSecret();REDEEM[k]();
+}
+function bukuRahasia(){
+ const isi=[
+  ['Secret mode','Ketuk tulisan "Perang Patung" di menu utama 5 kali. Isinya Debug mode dan kotak Code.'],
+  ['Menu debug','Aktifkan Debug mode, lalu saat bertarung ketuk patungmu.'],
+  ['Play Old Games','Tahan tulisan "Perang Patung" selama 10 detik.'],
+  ['Black Ninja','Ketuk keempat siluet stickman hitam di menu utama.'],
+  ['Kekerasan di Malam Hari','Tombolnya ada di menu utama.'],
+  ['XTREME','Masukkan 2019 di kotak Code.'],
+  ['Malaikat &amp; Iblis','Saat bertarung melawan monster, masukkan 2416 di kotak Code.'],
+  ['True Ending','Saat bertarung, ketuk bulan di langit.'],
+  ['Heaven\'s Angel Ending','Kalahkan Malaikat dan Iblis.'],
+  ['Normal / Happy / Bad Ending','Menang setelah kalah 1–7 kali / tanpa pernah kalah / setelah kalah 8 kali atau lebih.'],
+  ['Kode angka lain','2009, 2931, 6677, 6666, 1998, 1000, 4545 membuka tautan. 2026 ucapan terima kasih.']];
+ box('Buku Rahasia',`<div style="max-height:46vh;overflow:auto;text-align:left">${isi.map(([n,c])=>`<p><b>${n}</b><br>${c}</p>`).join('')}</div>`);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='redeem')redeem(e.target.value)});
 const toggle=(k,label,on)=>`<div class="row"><span><b>${label}</b></span><button data-x="${k}" class="${on?'on':''}">${on?'AKTIF':'MATI'}</button></div>`;
 function secretPanel(){box('Secret mode',toggle('debug','Debug mode',S.debug)+'<small>Saat bermain, ketuk patungmu untuk membuka menu debug.</small>'+codeForm())}
 function debugMenu(){
@@ -68,6 +100,9 @@ document.addEventListener('click',e=>{
  if(a==='panel')return secretPanel();
  if(a==='close')return closeSecret();
  if(a==='code')return runCode($('#code').value.trim());
+ if(a==='redeem')return redeemPanel();
+ if(a==='pakai')return redeem($('#redeem').value);
+ if(a==='buku')return bukuRahasia();
  if(a==='debug'){S.debug=!S.debug;save();return secretPanel()}
  if(!G||G.pvp)return;
  if(['god','rich','nopop','freeze'].includes(a)){G.cheat[a]=!G.cheat[a];cheats();return debugMenu()}
