@@ -1,7 +1,7 @@
 
 /* ---------- Keyboard & gamepad untuk Perang Patung ---------- */
 const PAD_ORDER=['garrison','hold','tower','attack'], PAD_SPELL=['meteor','heal','freeze'];
-const KONTROL=`<div class="kontrol"><h3>Keyboard</h3><p>1–6 rekrut pasukan · Q Bertahan · W Tahan · E Tower · R Serang · Z X C mantra · ← → geser layar · F kendalikan pasukan · P jeda</p>
+const KONTROL=`<div class="kontrol"><h3>Keyboard</h3><p>1–7 rekrut pasukan · Q Bertahan · W Tahan · E Tower · R Serang · Z X C mantra · ← → geser layar · F kendalikan pasukan · P jeda</p>
 <p>Saat mengendalikan pasukan: A D gerak · Spasi lompat · J pukul · K skill · Esc lepas</p>
 <h3>Gamepad</h3><p>LB/RB pilih pasukan · A rekrut · atas/bawah ganti perintah · LT, RT, X mantra · Y kendalikan pasukan · stik geser layar · Start jeda</p>
 <p>Saat mengendalikan pasukan: stik gerak · A lompat · X pukul · Y skill · B lepas</p></div>`;

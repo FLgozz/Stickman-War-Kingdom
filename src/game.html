@@ -50,7 +50,7 @@ select,input[type=range]{font:500 14px var(--ui);background:#222842;color:var(--
 #acts button{width:64px;height:64px;border-radius:50%;padding:2px}
 #cam{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:min(40%,260px);pointer-events:auto;accent-color:var(--gold)}
 @media(max-width:520px){#acts{flex-wrap:wrap;justify-content:flex-end;max-width:136px}}
-@media(min-width:700px){#units{grid-template-columns:repeat(6,66px)}#right{max-width:calc(100% - 440px)}}
+@media(min-width:700px){#units{grid-template-columns:repeat(7,60px)}#right{max-width:calc(100% - 462px)}}
 #secret{position:absolute;inset:0;z-index:6;background:#000c;display:flex;overflow:auto;padding:12px 16px;box-sizing:border-box}
 #secret.black{background:#000;align-items:center;justify-content:center;font:900 34px var(--disp);text-align:center}
 #secret input{font:700 18px var(--ui);padding:8px;width:110px;background:#222842;color:var(--fg);border:2px solid var(--line);border-radius:6px}
@@ -164,7 +164,8 @@ const U={
  archer:{n:'Pemanah',c:175,m:0,pop:2,hp:70,dmg:26,rg:260,sp:60,cd:1.6},
  spear:{n:'Perisai',c:300,m:25,pop:4,hp:420,dmg:24,rg:52,sp:45,cd:1.1},
  mage:{n:'Penyihir',c:350,m:75,pop:5,hp:140,dmg:38,rg:230,sp:40,cd:3},
- giant:{n:'Raksasa',c:800,m:150,pop:12,hp:1700,dmg:75,rg:75,sp:28,cd:2.2}};
+ giant:{n:'Raksasa',c:800,m:150,pop:12,hp:1700,dmg:75,rg:75,sp:28,cd:2.2},
+ rock:{n:'Batu Jalan',c:225,m:10,pop:3,hp:900,dmg:9,rg:40,sp:30,cd:1.8}};
 const E={
  minion:{hp:60,dmg:8,rg:30,sp:80,cd:.8},
  shroom:{hp:75,dmg:9,rg:30,sp:62,cd:1,gold:14},
@@ -218,7 +219,7 @@ function hurt(t,d,src){
  if(src&&src.skin==='vamp')src.hp=Math.min(src.max,src.hp+d*.3);
 }
 function area(x,r,team,d,kb,src){
- for(const t of G.units)if(t.team!==team&&Math.abs(t.x-x)<r){hurt(t,d,src);if(kb&&!['brute','giant','angel','devil'].includes(t.k)){t.kb=team*kb;t.vy=-190}}
+ for(const t of G.units)if(t.team!==team&&Math.abs(t.x-x)<r){hurt(t,d,src);if(kb&&!['brute','giant','angel','devil','rock'].includes(t.k)){t.kb=team*kb;t.vy=-190}}
  const st=team>0?G.foe:G.my, sx=team>0?FOEBASE:MYBASE;
  if(Math.abs(x-sx)<r)hurt({statue:st},d,src);
 }
@@ -269,7 +270,7 @@ function think(u,dt,slot){
  if(t&&!t.statue&&order!=='garrison')step(u,t.x,dt);
  else if(order==='attack'||u.k==='minion')step(u,M(FOEBASE-40-row*.3),dt);
  else if(order==='tower')step(u,M(TOWER-20-back*.4-row*.6),dt);
- else if(order==='hold')step(u,M((u.k==='spear'||u.k==='giant'?660:u.k==='sword'?610:640-back)-row),dt);
+ else if(order==='hold')step(u,M((u.k==='rock'?700:u.k==='spear'||u.k==='giant'?660:u.k==='sword'?610:640-back)-row),dt);
  else step(u,M(MYBASE-80+row*.4),dt);
 }
 function heroMove(u,dt){
@@ -359,7 +360,10 @@ function update(dt){
  for(const s of G.shots){
   s.p+=dt/s.dur;const p=Math.min(1,s.p);
   s.x=s.sx+(s.tx-s.sx)*p;s.y=s.sy+(GY-30-s.sy)*p-Math.sin(p*Math.PI)*50;
-  if(p>=1){
+  /* Batu Jalan jadi perisai: peluru musuh yang melewatinya berhenti di badannya */
+  const batu=s.y>GY-95&&G.units.find(t=>t.k==='rock'&&t.team!==s.team&&t.hp>0&&Math.abs(s.x-t.x)<26);
+  if(batu){s.p=1;s.tx=batu.x;G.fx.push({x:batu.x,r:18,t:.2});if(s.type!=='orb'){hurt(batu,s.d*.5,s.src);continue}}
+  if(s.p>=1){
    if(s.type==='orb'){const n=G.units.find(t=>t.team!==s.team&&Math.abs(t.x-s.tx)<110);if(n)s.tx=n.x;area(s.tx,75,s.team,s.d,240,s.src);G.fx.push({x:s.tx,r:75,t:.35});sfx.boom()}
    else{let t=G.units.filter(t=>t.team!==s.team&&!t.hidden&&Math.abs(t.x-s.tx)<70).sort((a,b)=>Math.abs(a.x-s.tx)-Math.abs(b.x-s.tx))[0];const sx=s.team>0?FOEBASE:MYBASE;
     if(t)hurt(t,s.d,s.src);else if(Math.abs(s.tx-sx)<45)hurt({statue:s.team>0?G.foe:G.my},s.d)}
@@ -368,6 +372,9 @@ function update(dt){
  G.shots=G.shots.filter(s=>s.p<1);
  for(const u of G.units)if(u.hp<=0||u.life<=0){
   u.dead=true;(G.dead=G.dead||[]).push({u,t:1.4});
+  if(u.k==='rock'){ /* pecah: serpihannya melukai dan membuat pusing musuh di sekitarnya */
+   for(const t of G.units)if(t.team!==u.team&&Math.abs(t.x-u.x)<95){hurt(t,45);t.stun=1.5}
+   G.fx.push({x:u.x,r:95,t:.4});sfx.boom()}
   if(G.pvp){const w=side(-u.team),c=U[u.k];if(c){w.gold+=c.c*.2|0;w.mana+=8}if(side(u.team).hero===u&&u.team<0)G.e.hero=null}
   else if(u.team<0){const b=E[u.k];G.gold+=b.gold||0;const m=b.mana||(R()<.45?10:0);G.mana+=m;G.drops.push({x:u.x,t:1,s:m?'+'+m+' mana':'◆ +'+b.gold,c:m?'#66e0e8':'#d79bff'})}
   if(u.mine)u.mine.w=u.mine.w.filter(w=>w!==u);
@@ -410,7 +417,23 @@ function ik(x0,y0,x1,y1,l1,l2,dir){
  return [[x0,y0],[x0+Math.cos(base+dir*a)*l1,y0+Math.sin(base+dir*a)*l1],[x0+Math.cos(base)*d,y0+Math.sin(base)*d]];
 }
 function stroke(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+function batuJalan(u,sil){
+ const jalan=u.mv>0,ph=u.anim*.7,naik=jalan?Math.abs(Math.sin(ph))*4:0,tim=sil||(u.team<0?'#e8372f':'#1590ff');
+ const batu=sil||'#6e6a78',gelap=sil||'#4a4654',terang=sil||'#918c9c';
+ g.save();g.scale(u.face,1);
+ if(!sil){g.fillStyle='#0006';g.beginPath();g.ellipse(0,1-(u.y||0),27,5,0,0,7);g.fill()}
+ for(const [x,f] of [[-13,0],[11,Math.PI]]){const a=jalan?Math.sin(ph+f)*7:0,h=jalan?Math.max(0,Math.cos(ph+f))*6:0;P([[x-8+a,-h],[x-6,-26-naik],[x+7,-26-naik],[x+9+a,-h]],gelap)}
+ g.translate(0,-naik);
+ P([[-27,-26],[-31,-54],[-18,-76],[4,-82],[24,-70],[30,-44],[21,-24]],batu);
+ P([[-18,-76],[4,-82],[10,-66],[-12,-60]],terang);P([[10,-66],[24,-70],[30,-44],[14,-46]],gelap);
+ L(-22,-50,-6,-42,gelap,2);L(-6,-42,-10,-28,gelap,2);
+ for(const x of [11,22]){if(!sil){g.fillStyle='#b04dff55';g.beginPath();g.arc(x,-57,7,0,7);g.fill()}C(x,-57,3.4,sil||'#e9c8ff')}
+ B(-16,-40,30,7,tim);
+ if(u.flash>0&&!sil){g.globalAlpha=.4;P([[-27,-26],[-31,-54],[-18,-76],[4,-82],[24,-70],[30,-44],[21,-24]],'#fff');g.globalAlpha=1}
+ g.restore();
+}
 function soldier(u,sil){
+ if(u.k==='rock')return batuJalan(u,sil);
  const k=u.k, big=k==='giant'?2.1:k==='minion'?.65:1, moving=u.mv>0, air=u.y<0;
  const ink=sil||'#0b0c14', team=sil||(u.team<0?'#e8372f':'#1590ff'), metal=sil||'#e8edf7', wood=sil||'#9a6432', gold=sil||'#ffc43d';
  const rim=sil?null:u.flash>0?'#ffffff':({fire:'#ff7a2a',ice:'#8fe6ff',vamp:'#e0305a'}[u.skin]||'#ffe3c0b0');

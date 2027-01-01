@@ -1,6 +1,6 @@
 /* ---------- Multiplayer: Online (MQTT publik), LAN (server di HP host), dan bot ---------- */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-const ROOT='eclipeage/perangpatung/v1/', KINDS=['miner','sword','archer','spear','mage','giant','minion'];
+const ROOT='eclipeage/perangpatung/v1/', KINDS=['miner','sword','archer','spear','mage','giant','minion','rock'];
 let MP=null, net=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeName=s=>String(s||'Tanpa Nama').slice(0,16);
@@ -211,7 +211,7 @@ function mpTick(dt){
  if(MP&&MP.bot){
   const w=G.e;
   if((G.botT-=dt)<=0){G.botT=2.5;const n=G.units.filter(u=>u.team<0&&u.k!=='miner').length,miners=w.mines.reduce((a,m)=>a+m.w.length,0);
-   buy(miners<4&&n>1?'miner':['sword','archer','sword','spear','archer','mage','giant'][R()*(w.mana>=150?7:w.mana>=75?6:3)|0],-1);
+   buy(miners<4&&n>1?'miner':['sword','archer','rock','sword','spear','archer','mage','giant'][R()*(w.mana>=150?8:w.mana>=75?7:4)|0],-1);
    w.order=n>=8?'attack':n<4?'hold':G.tower.owner>=0?'tower':w.order}
  }else if(MP){
   if(Date.now()-MP.heard>10000){lost();return false}
