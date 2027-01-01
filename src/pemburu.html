@@ -516,6 +516,7 @@ function gambar(t){
  const dpr=S.hd?Math.min(1.5,devicePixelRatio||1):.6, w=Math.round(innerWidth*dpr), h=Math.round(innerHeight*dpr);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  /* sasaran kamera */
+ if(Sinema.aktif()){POV=false;Sinema.gambar(t,w,h);return}
  const main=Match.aktif(), daftar=main?Match.daftar():[...lain.values(),...bot];
  let p=main?Match.saya():aku;if(nonton>=0){if(!daftar.length){nonton=0;penonton()}else{nonton=(nonton%daftar.length+daftar.length)%daftar.length;p=daftar[nonton];$('#ditonton').textContent='Menonton '+p.nama}}
  else if(main&&p.st==='dibawa')p=Match.m.a.find(a=>a.killer)||p;
@@ -586,5 +587,6 @@ addEventListener('pagehide',keluarRuang);
 <script src="pemburu-model.js"></script>
 <script src="pemburu-suara.js"></script>
 <script src="pemburu-match.js"></script>
+<script src="pemburu-sinema.js"></script>
 <script>bangunLobby();muatDunia(LAMPU_LOBBY,KABUT_LOBBY);muat(1200);requestAnimationFrame(putar)</script>
 </body></html>

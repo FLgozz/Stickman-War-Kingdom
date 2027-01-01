@@ -85,6 +85,9 @@ function pose(p,t){
   P.badan=c(P.badan,.75);P.miring=-.35*u;P.kepala=c(P.kepala,-.5);Lr.x=c(Lr.x,-1.15);Lr.s=c(Lr.s,-.1);Lr.z=c(Lr.z,.25);Lr.y*=1-u;Lk.x=c(Lk.x,.7);Lk.z=c(Lk.z,.6);
   Kk.x=c(Kk.x,-1.5);Kk.l=c(Kk.l,1.7);Kr.x=c(Kr.x,-1.05);Kr.l=c(Kr.l,1.25);Kk.z=Kr.z=.35*u
  }
+  /* adegan: melambai, menunjuk ke atas, memanjat tangga */
+ if(p.tunjuk){Lr.x=p.tunjuk==='atas'?-2.75:-2.6;Lr.s=-.1;Lr.z=p.tunjuk==='lambai'?.35+Math.sin(t*11)*.3:.15;P.kepala=p.tunjuk==='atas'?-.45:0}
+ if(p.panjat!==undefined){const s=Math.sin(p.panjat);Lk.x=-2.55+s*.4;Lr.x=-2.55-s*.4;Lk.s=Lr.s=-.5;Lk.z=Lr.z=.1;Kk.x=-.55-s*.5;Kk.l=1+s*.6;Kr.x=-.55+s*.5;Kr.l=1-s*.6;P.badan=.05;P.kepala=-.25;P.naik=0}
  return P;
 }
 

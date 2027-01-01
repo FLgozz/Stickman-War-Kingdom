@@ -791,7 +791,10 @@ function hud(){
  /* penonton setelah mati atau kabur */
  if(!s.killer&&!hidup(s)&&!M.tonton){M.tonton=true;
   const tonton=()=>{clearInterval(M?.hitungKeluar);tutup();nonton=0;$('#nonton').hidden=false};
-  if(s.st==='mati'&&!M.selesai&&!(M.host===ID&&M.a.some(a=>a.remote))){ /* gugur: kembali ke lobby */
+  if(s.st==='kabur'){ /* adegan kabur dulu, baru menonton atau melihat hasil */
+   const lain=SUV().filter(a=>a!==s).sort((x,y)=>(y.st==='kabur')-(x.st==='kabur')),k=killer(),m=M;tutup();
+   Sinema.mulai(M.no===DALAM?'gedung':'hutan',{aku:s.av,teman:lain[0]?.av||acakAv(1),supir:lain[1]?.av||acakAv(2),killer:k.av,kj:k.kj},()=>{if(M===m&&!M.selesai){tonton();pesan('Kamu berhasil kabur! Sekarang menonton.')}});
+  }else if(s.st==='mati'&&!M.selesai&&!(M.host===ID&&M.a.some(a=>a.remote))){ /* gugur: kembali ke lobby */
    let sisa=8;const info=el('p','');const [coin,scrup,xp]=beriHadiah(false);
    const tulis=()=>info.textContent=`Kamu digantung 3 kali. Dapat ${coin} Coin, ${scrup} Scrup, ${xp} XP. Kembali ke lobby dalam ${sisa} detik.`;tulis();
    buka('peran','Kamu gugur',[info,tombol('Kembali ke lobby',()=>{akhiri();tutup()}),tombol('Tonton dulu',tonton)]);
@@ -815,7 +818,7 @@ function selesaiLayar(){
   el('p',`Dapat ${coin} Coin, ${scrup} Scrup${emblem?', 1 Emblem':''}, dan ${xp} XP. Level kamu ${S.level}.`),tombol('Kembali ke lobby',()=>{akhiri();tutup()})]);
 }
 function akhiri(){
- if(!M)return;clearInterval(M.hitungKeluar);M=null;Lagu.setel('lobby');document.body.classList.remove('kl');sudah=0;document.body.classList.remove('main');$('#hudm').innerHTML='';$('#merah').style.opacity=0;nonton=-1;$('#nonton').hidden=true;
+ if(!M)return;Sinema.batal();clearInterval(M.hitungKeluar);M=null;Lagu.setel('lobby');document.body.classList.remove('kl');sudah=0;document.body.classList.remove('main');$('#hudm').innerHTML='';$('#merah').style.opacity=0;nonton=-1;$('#nonton').hidden=true;
  statis.length=0;DINDING.length=0;terangNow=TERANG_MALAM;bangunLobby();muatDunia(LAMPU_LOBBY,KABUT_LOBBY);aku.x=0;aku.z=9;yaw=0;pitch=.22;
 }
 
@@ -872,7 +875,7 @@ function putar(dt,mx,mz){
   if((kirimAt-=dt)<0&&R?.siap){kirimAt=.08;R.mq.pub(topik(),{t:'in',id:ID,x:+s.x.toFixed(2),z:+s.z.toFixed(2),yaw:+s.yaw.toFixed(2),v:+s.cepat.toFixed(1),mx:+mx.toFixed(2),mz:+mz.toFixed(2),l:lari,j:I.jongkok,n:tekanan,a:tekanan1,b:tekanan2,c:tekanan3,h:tahan,k:+I.kam.toFixed(2)})}
   if(Date.now()-M.terakhir>7000){akhiri();pesan('Host keluar. Pertandingan dibatalkan.');return}
  }
- detak(dt);hud();if(M.selesai)selesaiLayar();
+ detak(dt);hud();if(M.selesai&&!Sinema.aktif())selesaiLayar();
 }
 
 /* ----- yang digambar selain dunia ----- */
@@ -918,6 +921,6 @@ function aura(t){
   if(punyaP(s,'kutuk'))for(const h of M.W.rantai)kotak(IDENT,h.x,3.4,h.z,.25,.25,.25,warna.s);
  }else for(const g of M.W.gen.filter(g=>!g.jadi))kotak(IDENT,g.x,2.6,g.z,.25,.25,.25,warna.g);
 }
-return {PERK,MAPS,KILLER,ITEM,mulai(d){mulaiBaru(d);for(const p of M.a){const x=d.d.find(q=>q.id===p.id);p.remote=d.host===ID&&!p.bot&&p.id!==ID;p.terakhir=Date.now()}},
+return {PERK,MAPS,KILLER,ITEM,desis,mulai(d){mulaiBaru(d);for(const p of M.a){const x=d.d.find(q=>q.id===p.id);p.remote=d.host===ID&&!p.bot&&p.id!==ID;p.terakhir=Date.now()}},
  terima,putar,dinamis,aura,akhiri,aktif:()=>!!M,get m(){return M},daftar:()=>M.a.filter(a=>a.st!=='mati'&&a.st!=='kabur'&&!a.killer&&a!==M.saya),saya:()=>M.saya};
 })();
