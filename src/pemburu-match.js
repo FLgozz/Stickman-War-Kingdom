@@ -345,7 +345,7 @@ function lakukan(a){
  if(a.st==='bebas'&&a.skill){const d=a.skill;a.skill=null;const x=d.t/d.lama;hasilSkill(a,x>=d.m&&x<=d.m+.05?2:x>=d.m&&x<=d.m+.18?1:0);return}
  if(a.kerja){a.kerja=null;return}
  const c=cari(a);if(!c)return;
- if(c.j==='ronta'){a.prog+=.07;return}
+ if(c.j==='ronta'){if(M.waktu-(a.wig||0)>=.3){a.wig=M.waktu;a.prog+=.018}return}
  if(c.j==='bebaskan'){a.coba++;if(Math.random()<.04){a.st='bebas';a.sehat=1;a.x+=.6;padatkan(a);tambah(a,.3,3,'hit');suara('kabur',a)}else{a.rt=Math.max(1,a.rt-5);suara('gagal',a)}return}
  if(c.j==='bangkit'){if(!punyaP(a,'tahan'))a.pakai.bangkit=1;a.kerja={j:'bangkit'};return}
  if(c.j==='pukul'){if(a.cd<=0&&!a.siap&&!a.tebas)a.siap=.01;return}
@@ -460,7 +460,7 @@ function langkah(dt){
   while(a.tekan3<I.n3){a.tekan3++;pakaiItem(a)}
   if(a.killer)seranganJalan(a,dt);
   if(a.st==='dirantai'){a.rt-=dt;if(a.rt<=0){a.rantai++;if(a.rantai>=3)mati(a);else{a.rt=30}}a.cepat=0;continue}
-  if(a.st==='dibawa'){a.x=k.x;a.z=k.z;a.y=k.y+1.2;a.yaw=k.yaw;a.prog+=dt*.03;a.cepat=0;if(a.prog>=1){k.bawa=null;k.stun=3;a.st='bebas';a.sehat=1;a.y=k.y;a.x+=.8;padatkan(a)}continue}
+  if(a.st==='dibawa'){a.x=k.x;a.z=k.z;a.y=k.y+1.2;a.yaw=k.yaw;a.prog+=dt*.012;a.cepat=0;if(a.prog>=1){k.bawa=null;k.stun=3;a.st='bebas';a.sehat=1;a.y=k.y;a.x+=.8;padatkan(a)}continue}
   if(a.vault){const v=a.vault;v.t+=dt;const u=Math.min(1,v.t/v.lama);a.vp=u;a.x=v.x0+(v.x1-v.x0)*u;a.z=v.z0+(v.z1-v.z0)*u;a.y=tinggi(W,a.x,a.z)+Math.sin(u*Math.PI)*.8;a.cepat=2;if(u>=1){a.y=tinggi(W,a.x,a.z);selesaiVault(a)}continue}
   /* gravitasi dan jatuh */
   const lantai=tinggi(W,a.x,a.z);
@@ -628,7 +628,7 @@ function otak(a,dt){
  const B=a.bot_,I=a.input,W=M.W,k=killer();
  if(a.st==='dirantai'){diam(a);if(a.coba<1&&a.rt<20&&!SUV().some(s=>s.st==='bebas'&&jarak(s,a)<12))I.n++;return}
  if(a.vault){diam(a);return}
- if(a.st==='dibawa'){if((B.t-=dt)<0){B.t=.45;I.n++}return}
+ if(a.st==='dibawa'){if((B.t-=dt)<0){B.t=.5;I.n++}return}
  if(a.killer)return otakKiller(a,dt);
  I.jongkok=false;
  if(a.st==='sekarat'){diam(a);if((punyaP(a,'tahan')||punyaP(a,'bangkit')&&!a.pakai.bangkit)&&jarak(a,k)>7&&!a.kerja)I.n++;return}
@@ -773,10 +773,10 @@ function hud(){
   b.lastChild.textContent=aktif>0?(s.kj===1?`${Math.ceil(aktif)}s ×${s.token}`:s.kj===2?`Berburu ${Math.ceil(aktif)}s`:`${Math.ceil(aktif)}s`):cd>0?Math.ceil(cd)+'s':n});
  teks('#gen b',String(Math.max(0,5-W.gen.filter(g=>g.jadi).length)));
  teks('#jam',`${M.waktu/60|0}:${String(M.waktu%60|0).padStart(2,'0')}`);
- teks('#hidup',s.killer?(s.lelah>0?'Kelelahan...':KILLER[s.kj].n):s.st==='dirantai'?`Digantung (${s.rantai}/3). Tunggu teman atau coba lepas. ${Math.ceil(s.rt)} dtk`:s.st==='sekarat'?'Sekarat. Merangkak ke teman.':s.st==='dibawa'?'Digendong! Tekan tombol berulang untuk lepas.':[s.sehat===1?'Terluka':'',s.winded>0&&s.winded<900?`Ngos-ngosan ${Math.ceil(s.winded)}`:'',s.kebal>0?'Kebal':'',s.anti>0?`Tidak bisa disembuhkan ${Math.ceil(s.anti)}`:''].filter(Boolean).join(' · '));
+ teks('#hidup',s.killer?(s.lelah>0?'Kelelahan...':KILLER[s.kj].n):s.st==='dirantai'?`Digantung (${s.rantai}/3). Tunggu teman atau coba lepas. ${Math.ceil(s.rt)} dtk`:s.st==='sekarat'?'Sekarat. Merangkak ke teman.':s.st==='dibawa'?'Digendong! Goyangkan joystick kiri-kanan!':[s.sehat===1?'Terluka':'',s.winded>0&&s.winded<900?`Ngos-ngosan ${Math.ceil(s.winded)}`:'',s.kebal>0?'Kebal':'',s.anti>0?`Tidak bisa disembuhkan ${Math.ceil(s.anti)}`:''].filter(Boolean).join(' · '));
  const c=hidup(s)||s.killer?(s.kerja?{l:'Berhenti'}:cari(s)):null, l=s.skill?'Tekan!':c?c.l:'—';
  if(l!==aksiL){aksiL=l;$('#aksi').innerHTML=ikonAksi(l)+`<small>${l}</small>`}
- $('#aksi').hidden=!c&&!s.skill;
+ $('#aksi').hidden=(!c||c.j==='ronta')&&!s.skill;
  if(s.item){const b=$('#item'),it=s.item,n=it==='pistol'?`${s.isi|0}`:it==='senter'?`${Math.ceil(s.isi)}s`:it==='perban'?`${(Math.round(s.isi*10)/10).toString().replace('.',',')}x`:it==='bayangan'||it==='portal'||it==='adrenalin'||it==='monyet'?`${s.isi}x`:'';
   const isi=`<b>${it==='monyet'&&monyetUntuk(s)?'Bantu':ITEM[it][3]}</b><small>${s.icd>1.6?Math.ceil(s.icd)+'s':n}</small>`;if(b.dataset.isi!==isi)b.innerHTML=b.dataset.isi=isi;
   b.classList.toggle('on',s.on>0||s.tangkis>0||s.segel>0);b.classList.toggle('mati',!bisaItem(s)&&!(s.on>0)&&s.kerja?.j!=='perban');
@@ -784,7 +784,7 @@ function hud(){
  /* bar proses */
  let p=null,n='';const k=s.kerja;
  if(k){if(k.j==='gen')p=k.o.p,n='Generator';if(k.j==='gerbang')p=k.o.p,n='Gerbang';if(k.j==='sembuh')p=k.o.sembuh,n='Menyembuhkan';if(k.j==='perban')p=s.sembuh,n='Membalut';if(k.j==='lepas')p=(k.t||0)/2,n='Menurunkan teman';if(k.j==='pecah')p=(k.t||0)/2,n='Memecah';if(k.j==='bangkit')p=s.sembuh,n='Bangkit'}
- else if(s.st==='dibawa')p=s.prog,n='Meronta';else if(s.st!=='bebas'&&s.st!=='sekarat'){}else{const o=M.a.find(a=>a.kerja?.j==='sembuh'&&a.kerja.o===s);if(o)p=s.sembuh,n='Disembuhkan'}
+ else if(s.st==='dibawa')p=s.prog,n='◀ Wiggle ▶';else if(s.st!=='bebas'&&s.st!=='sekarat'){}else{const o=M.a.find(a=>a.kerja?.j==='sembuh'&&a.kerja.o===s);if(o)p=s.sembuh,n='Disembuhkan'}
  const P=$('#progres');P.hidden=p===null;if(p!==null){P.firstChild.style.width=clamp(p,0,1)*100+'%';P.lastChild.textContent=n}
  const sk=$('#skill');sk.hidden=!s.skill;
  if(s.skill){const m=s.skill.m*360;sk.style.background=`conic-gradient(#0000 ${m}deg,#fff ${m}deg ${m+18}deg,#c9a227 ${m+18}deg ${m+65}deg,#0000 0)`;sk.firstChild.style.transform=`rotate(${s.skill.t/s.skill.lama*360}deg)`}
@@ -794,11 +794,13 @@ function hud(){
   if(s.st==='kabur'){ /* adegan kabur dulu, baru menonton atau melihat hasil */
    const lain=SUV().filter(a=>a!==s).sort((x,y)=>(y.st==='kabur')-(x.st==='kabur')),k=killer(),m=M;tutup();
    Sinema.mulai(M.no===DALAM?'gedung':'hutan',{aku:s.av,teman:lain[0]?.av||acakAv(1),supir:lain[1]?.av||acakAv(2),killer:k.av,kj:k.kj},()=>{if(M===m&&!M.selesai){tonton();pesan('Kamu berhasil kabur! Sekarang menonton.')}});
-  }else if(s.st==='mati'&&!M.selesai&&!(M.host===ID&&M.a.some(a=>a.remote))){ /* gugur: kembali ke lobby */
+  }else if(s.st==='mati'&&!M.selesai&&!(M.host===ID&&M.a.some(a=>a.remote))){ /* gugur: lihat Killer menang, lalu kembali ke lobby */
+   adeganKiller(()=>{if(M.selesai)return;
    let sisa=8;const info=el('p','');const [coin,scrup,xp]=beriHadiah(false);
    const tulis=()=>info.textContent=`Kamu digantung 3 kali. Dapat ${coin} Coin, ${scrup} Scrup, ${xp} XP. Kembali ke lobby dalam ${sisa} detik.`;tulis();
    buka('peran','Kamu gugur',[info,tombol('Kembali ke lobby',()=>{akhiri();tutup()}),tombol('Tonton dulu',tonton)]);
    const m=M;M.hitungKeluar=setInterval(()=>{if(M!==m)return clearInterval(m.hitungKeluar);if(--sisa<=0){clearInterval(m.hitungKeluar);akhiri();tutup()}else tulis()},1000);
+   });
   }else{tonton();pesan(s.st==='kabur'?'Kamu berhasil kabur! Sekarang menonton.':'Kamu gugur. Sekarang menonton.')}}
 }
 function beriHadiah(menang){
@@ -808,8 +810,14 @@ function beriHadiah(menang){
  S.coin+=coin;S.scrup+=scrup;S.emblem+=emblem;S.xp+=xp;while(S.xp>=100){S.xp-=100;S.level++}simpan();
  return M.hadiah=[coin,scrup,xp,emblem];
 }
+function adeganKiller(selesai){
+ const k=killer(),m=M,korban=M.saya.killer?SUV().find(a=>a.st!=='kabur'):M.saya;M.adeganK=true;tutup();
+ Sinema.mulai(['cutter','runner','silent'][k.kj],{killer:k.av,kj:k.kj,korban:(korban||SUV()[0])?.av||acakAv(1)},()=>{if(M===m)selesai()});
+}
 function selesaiLayar(){
- if(M.tampil)return;M.tampil=1;clearInterval(M.hitungKeluar);
+ if(M.tampil)return;
+ if(!M.adeganK&&SUV().filter(a=>a.st==='kabur').length<2&&(M.saya.killer||M.saya.st!=='kabur')){clearInterval(M.hitungKeluar);adeganKiller(selesaiLayar);return}
+ M.tampil=1;clearInterval(M.hitungKeluar);
  const s=M.saya,lolos=SUV().filter(a=>a.st==='kabur').length,jadi=M.W.gen.filter(g=>g.jadi).length;
  const menang=s.killer?lolos<2:s.st==='kabur';
  const [coin,scrup,xp,emblem]=beriHadiah(menang);
@@ -859,6 +867,7 @@ function terima(m){
 
 /* ----- tiap bingkai ----- */
 function putar(dt,mx,mz){
+ if(M.saya.st==='dibawa'){const gx=mx*Math.cos(yaw)-mz*Math.sin(yaw), arah=gx>.45?1:gx<-.45?-1:0;if(arah&&arah!==M.goyang){M.goyang=arah;tekanan++}}
  const s=M.saya, I=s.input, lari=masuk.lari||!!KB.ShiftLeft;
  const host=M.host===ID;
  I.mx=mx;I.mz=mz;I.lari=lari;I.jongkok=jongkok||!!KB.ControlLeft;I.n=tekanan;I.n1=tekanan1;I.n2=tekanan2;I.n3=tekanan3;I.kam=yaw+Math.PI;I.th=tahan;
@@ -873,11 +882,17 @@ function putar(dt,mx,mz){
   if((s.st==='bebas'||s.st==='sekarat')&&!s.vault&&!s.kerja&&s.stun<=0&&!(s.terjang>0)){const v=s.killer?lajuKiller(s):s.st==='sekarat'?.7:I.jongkok?1.4:lari?4.3:2.5;if(m>.15){langkahkan(s,mx*v,mz*v,dt)}else s.cepat=0;s.y=tinggi(M.W,s.x,s.z)}
   for(const a of M.a)if(a!==s&&a.tx!==undefined){const f=Math.min(1,dt*10);a.x+=(a.tx-a.x)*f;a.z+=(a.tz-a.z)*f;a.fase+=dt*(3+a.cepat*1.7)}
   if((kirimAt-=dt)<0&&R?.siap){kirimAt=.08;R.mq.pub(topik(),{t:'in',id:ID,x:+s.x.toFixed(2),z:+s.z.toFixed(2),yaw:+s.yaw.toFixed(2),v:+s.cepat.toFixed(1),mx:+mx.toFixed(2),mz:+mz.toFixed(2),l:lari,j:I.jongkok,n:tekanan,a:tekanan1,b:tekanan2,c:tekanan3,h:tahan,k:+I.kam.toFixed(2)})}
-  if(Date.now()-M.terakhir>7000){akhiri();pesan('Host keluar. Pertandingan dibatalkan.');return}
+  if(Date.now()-M.terakhir>7000&&!M.selesai){akhiri();pesan('Host keluar. Pertandingan dibatalkan.');return}
  }
  detak(dt);hud();if(M.selesai&&!Sinema.aktif())selesaiLayar();
 }
 
+/* Survivor yang digendong digambar di bahu kanan; kalau kamu Killer-nya, digeser lebih jauh supaya pandangan lega */
+function tampak(a){
+ if(a.st!=='dibawa')return a;const k=killer();if(!k)return a;
+ const aku=POV&&k===M.saya, kanan=aku?1:.45, maju=aku?1.25:0, fx=Math.sin(k.yaw), fz=Math.cos(k.yaw);
+ return {...a,x:k.x-fz*kanan+fx*maju,z:k.z+fx*kanan+fz*maju,y:k.y+(aku?.9:1.2),yaw:k.yaw};
+}
 /* ----- yang digambar selain dunia ----- */
 function dinamis(t){
  const W=M.W,I=IDENT;
@@ -905,7 +920,7 @@ function dinamis(t){
  if(M.saya.killer)for(const j of M.jejak)kotak(I,j.x,j.y+.03,j.z,.3,.02,.3,nyala('#8a0a18'));
  for(const a of M.a)if(a.st!=='kabur'&&a.st!=='mati'&&!(a.killer&&a.hilang>0&&!M.saya.killer)&&!(POV&&a===M.saya)){
   a.senter=a.item==='senter'&&a.on>0;a.pecah=a.killer&&a.kerja?.j==='pecah';
-  orang(a,t)}
+  orang(tampak(a),t)}
 }
 function aura(t){
  const s=M.tonton?null:M.saya;if(!s)return;
@@ -914,7 +929,7 @@ function aura(t){
   let lihat=!!s.aura[a.id]||s.killer&&s.frenzy>0&&jarak(a,s)<30;
   if(!s.killer&&(a.st==='dirantai'||a.st==='sekarat'))lihat=true;
   if(s.killer&&a.st==='dirantai')lihat=true;
-  if(lihat)orang(a,t,a.killer?warna.k:warna.s)}
+  if(lihat)orang(tampak(a),t,a.killer?warna.k:warna.s)}
  if(!s.killer){
   if(punyaP(s,'mata'))for(const o of M.W.palet.filter(p=>p.st<2).concat(M.W.jendela))if(jarak(s,o)<t3(s,25,29,33))kotak(IDENT,o.x,1,o.z,o.sx?1.5:.12,.12,o.sx?.12:1.5,warna.o);
   if(punyaP(s,'rencana'))for(const g of M.W.gen.filter(g=>!g.jadi).sort((x,y)=>jarak(s,x)-jarak(s,y)).slice(0,3))kotak(IDENT,g.x,2.6,g.z,.3,.3,.3,warna.g);

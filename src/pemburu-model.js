@@ -88,6 +88,9 @@ function pose(p,t){
   /* adegan: melambai, menunjuk ke atas, memanjat tangga */
  if(p.tunjuk){Lr.x=p.tunjuk==='atas'?-2.75:-2.6;Lr.s=-.1;Lr.z=p.tunjuk==='lambai'?.35+Math.sin(t*11)*.3:.15;P.kepala=p.tunjuk==='atas'?-.45:0}
  if(p.panjat!==undefined){const s=Math.sin(p.panjat);Lk.x=-2.55+s*.4;Lr.x=-2.55-s*.4;Lk.s=Lr.s=-.5;Lk.z=Lr.z=.1;Kk.x=-.55-s*.5;Kk.l=1+s*.6;Kr.x=-.55+s*.5;Kr.l=1-s*.6;P.badan=.05;P.kepala=-.25;P.naik=0}
+ if(p.raba){Lk.x=-.12;Lk.y=0;Lk.z=1.35+Math.sin(t*5)*.03;Lk.s=-.06;P.kepala=.08} /* menyusuri tembok */
+ if(p.cekik){Lk.x=-1.92;Lk.y=0;Lk.z=-.34;Lk.s=-.06;P.badan=0;P.putar=0;P.kepala=-.06}
+ if(p.dicekik!==undefined){const w=p.dicekik;for(const [L,K,d] of sisi){const f=Math.sin(t*11+d)*w;L.x=-1.9+f*.2;L.z=-.4;L.s=-1.5;K.x=f*.55;K.l=.15+Math.max(0,-f)*.9;if(w<.05){L.x=0;L.z=.08;L.s=0;K.x=0;K.l=.12}}P.kepala=w<.05?.5:-.35+Math.sin(t*13)*.07}
  return P;
 }
 
@@ -194,7 +197,8 @@ function tanganPertama(p,mata,arah,pi,t){
  const B=mul(geser(mata[0],mata[1],mata[2]),mul(putarY(arah),putarX(pi)));
  const a=p.av, baju=hex(BAJU_W[a.warnaAtasan]), kulit=hex(KULIT[a.kulit]), jalan=p.cepat>.15, ph=p.fase*.95, runner=p.kj===1&&jalan&&(p.cepat>3.2||p.frenzy>0);
  for(const s of [-1,1]){ /* s=-1 = kanan layar */
-  const kanan=s<0;let x=s*.42,y=-.46+(jalan?Math.sin(ph*2+s)*.025:Math.sin(t*2)*.008),z=.5,rx=-.12,rz=0;
+  const kanan=s<0;if(kanan&&p.bawa)continue; /* sisi kanan dikosongkan supaya Survivor yang digendong terlihat */
+  let x=s*.42,y=-.46+(jalan?Math.sin(ph*2+s)*.025:Math.sin(t*2)*.008),z=.5,rx=-.12,rz=0;
   if(jalan){z+=Math.sin(ph+(kanan?0:Math.PI))*.09}
   if(runner){y=-.02+Math.sin(ph+(kanan?0:Math.PI))*.12;x=s*.5;rx=-1.15}
   if(kanan&&p.siap>0){const u=Math.min(1,p.siap/.2);x=x*(1-u)-.4*u;y=y*(1-u)+.02*u+Math.sin(t*26)*.006;z=z*(1-u)+.42*u;rx=rx*(1-u)-1.25*u}
