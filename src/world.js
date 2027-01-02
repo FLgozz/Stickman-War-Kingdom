@@ -24,7 +24,7 @@ function towerTick(dt){
  if(tw.owner>0)G.gold+=dt*7;
  else if(tw.owner<0){
   if(G.pvp)G.e.gold+=dt*7;
-  else if((tw.spawn=(tw.spawn||0)+dt)>=8){tw.spawn=0;G.spawnQ.push('shroom')}
+  else if(G.mode!=='zombie'&&(tw.spawn=(tw.spawn||0)+dt)>=8){tw.spawn=0;G.spawnQ.push('shroom')}
  }
 }
 function drawTower(){
@@ -46,8 +46,9 @@ const MAPS=[
  {name:'Hutan Bara',sky:['#1c0606','#6e1408','#ff7a18','#210803'],hill:['#3a0f0a','#220806'],ground:'#1c0b07',edge:'#a8401a',sun:'#ffb84a',deco:'bara'},
  {name:'Tebing Kelam',sky:['#05070f','#1b2440','#55678c','#0a0d16'],hill:['#222b42','#141a2a'],ground:'#12151f',edge:'#4a536c',sun:'#cfd8ee',deco:'tebing'},
  {name:'Takhta Gerhana',sky:['#04000a','#1c0432','#7a1038','#0a0210'],hill:['#240a34','#14041f'],ground:'#100716',edge:'#8a1f4a',sun:'#ff3b5c',deco:'gerhana'}];
-const mapNow=()=>G&&G.mode==='campaign'?MAPS[G.lvl]:null;
+const mapNow=()=>!G?null:G.mode==='zombie'?ZMAP[+G.night]:G.mode==='campaign'?MAPS[G.lvl]:null;
 function drawDeco(m){
+ if(m.deco==='makam')return zombieDeco();
  const vw=W/sc;
  for(let i=0,x=230;x<WORLD-200;i++,x+=145){
   const s=.7+(i*37%10)/14, px=x+(i*53%60);
@@ -90,4 +91,70 @@ function loadTick(dt){
  loading-=dt;const p=Math.min(100,Math.round((1-loading/loadEl.dataset.total)*100));
  loadEl.querySelector('i').style.width=p+'%';loadEl.querySelector('#pct').textContent=p+'%';
  if(loading<=0){loading=0;loadEl.remove();loadEl=null}
+}
+
+/* ---------- Zombie Day: stage tanpa tamat, siang menyusun pasukan, malam diserbu ---------- */
+const ZMAP=[
+ {name:'Zombie Day',sky:['#4a6a9a','#8aa6bc','#d9bd86','#2a2418'],hill:['#4c5540','#353c2c'],ground:'#2a2418',edge:'#6b6a3a',sun:'#fff0b0',deco:'makam'},
+ {name:'Zombie Day',sky:['#020409','#0a1620','#1c3a2c','#050806'],hill:['#0f2018','#08130e'],ground:'#0b110c',edge:'#2f4a2a',sun:'#d6ffc0',deco:'makam'}];
+const ZSIANG=20;
+function zombieStart(){
+ G.day=1;G.wave=1;G.night=false;G.next=ZSIANG;
+ say('Day 1: siapkan pasukan sebelum malam!');
+}
+function zombieTick(dt){
+ const d=G.day;
+ if(!G.night){
+  if((G.next-=dt)>0)return;
+  G.night=true;G.wave=d;G.hard=1+.08*(d-1);
+  const q=[],add=(k,c)=>{for(let i=0;i<c;i++)q.push(k)};
+  add('zombie',Math.min(40,4+d*3));add('zrun',Math.min(14,d-1));
+  if(d>=3)add('zbom',Math.min(8,d/2|0));
+  if(d>=4)add('zfat',Math.min(6,(d-2)/2|0));
+  for(let i=q.length-1;i>0;i--){const j=R()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
+  if(d%10===0){q.splice(q.length/2|0,0,...Array(d/10|0).fill('zking'));say('BOS ZOMBIE DATANG!')}else say('Malam ke-'+d+'! Zombie datang!');
+  G.spawnQ.push(...q);sfx.boom();return;
+ }
+ if(G.spawnQ.length||G.units.some(u=>u.team<0))return;
+ /* fajar: hadiah lalu naik hari */
+ const gems=Math.min(20,3+d)+(d%10===0?50:0);S.gems+=gems;save();G.gold+=100+d*20;G.mana+=30;
+ G.day++;G.night=false;G.next=ZSIANG;sfx.coin();
+ say(`Pagi! Day ${G.day}. Bonus +${gems} Gems Toko, +${100+d*20} gem ungu`);
+}
+const zombieChip=()=>'Day '+G.day+(G.night?' · Malam · zombie '+(G.spawnQ.length+G.units.filter(u=>u.team<0).length):' · Siang '+Math.ceil(G.next)+'s');
+function zombieBoom(u){
+ const d=45*(1+.05*G.wave);
+ for(const t of G.units)if(t.team!==u.team&&Math.abs(t.x-u.x)<85)hurt(t,d,u);
+ if(Math.abs(u.x-MYBASE)<100)hurt({statue:G.my},d*2,u);
+ G.fx.push({x:u.x,r:85,t:.4});sfx.boom();
+}
+/* digambar menghadap ke kiri (-x = depan) */
+function zombieArt(u,walk,sw){
+ const k=u.k, fat=k==='zfat', boss=k==='zking', run=k==='zrun', bom=k==='zbom';
+ g.save();const s=boss?2.1:fat?1.35:1;g.scale(s,s);
+ if(run)g.rotate(-.28);
+ const skin=boss?'#5f7d4a':run?'#a9c97a':'#86ad63', baju=boss?'#3b2340':fat?'#5a4a6a':run?'#7a3030':bom?'#6a5520':'#455a6a';
+ const t=fat||boss?7:5;
+ L(-3,-20,-8+walk,0,'#2e3040',t);L(3,-20,8-walk,0,'#2e3040',t);
+ L(0,-20,-3,-42,baju,fat?22:boss?16:11);
+ if(bom){const p=.5+.5*Math.sin(clock*12);C(-2,-30,11+p*3,'#ff8a2a');C(-2,-30,6,'#ffe066')}
+ if(fat)C(-4,-26,13,'#8fae6c');
+ L(-3,-39,-21-sw,-34+walk*.3,skin,t-1);L(1,-37,-17-sw,-27-walk*.3,skin,t-1);
+ C(-6,-52,10,skin);C(-10,-54,2.4,boss?'#ff3b2a':'#ffe95a');C(-3,-53,1.8,boss?'#ff3b2a':'#ffe95a');L(-12,-47,-4,-46,'#241418',2);
+ L(-1,-63,3,-58,'#3a2a22',2);L(-7,-62,-8,-56,'#3a2a22',2);
+ if(boss)P([[-16,-59],[-14,-73],[-9,-64],[-6,-75],[-2,-64],[3,-72],[4,-59]],'#ffc43d');
+ g.restore();
+}
+function zombieDeco(){
+ for(let i=0,x=250;x<WORLD-150;i++,x+=118){
+  const px=x+(i*47%50),h=26+(i*29%22);
+  if(i%3===2){L(px,GY,px,GY-h*2.4,'#221a16',6);L(px,GY-h*1.6,px+18,GY-h*2.2,'#221a16',3);L(px,GY-h*1.2,px-16,GY-h*1.8,'#221a16',3)}
+  else{B(px-11,GY-h,22,h,'#4a4e52');C(px,GY-h,11,'#4a4e52');L(px,GY-h-4,px,GY-h+12,'#25282c',3);L(px-6,GY-h+2,px+6,GY-h+2,'#25282c',3)}
+ }
+}
+/* sarang zombie di ujung kanan, pengganti patung musuh (tidak bisa dihancurkan) */
+function zombieGrave(x){
+ P([[x-40,GY],[x-26,GY-92],[x+18,GY-132],[x+70,GY-96],[x+96,GY]],'#1a2018');
+ g.fillStyle='#04070a';g.beginPath();g.ellipse(x+24,GY-2,30,58,0,Math.PI,0);g.fill();
+ const a=G.night?.55+.25*Math.sin(clock*3):.2;g.globalAlpha=a;C(x+15,GY-34,4,'#b8ff5a');C(x+35,GY-34,4,'#b8ff5a');g.globalAlpha=1;
 }

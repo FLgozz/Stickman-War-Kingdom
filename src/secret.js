@@ -75,7 +75,7 @@ function openLink(url){
 }
 function runCode(v){
  if(v==='2416'){
-  if(!G||G.over||G.pvp)return toast('Kode ini dipakai saat bertarung melawan monster');
+  if(!G||G.over||G.pvp||G.mode==='zombie')return toast('Kode ini dipakai saat bertarung melawan monster');
   closeSecret();paused=false;ui.innerHTML='';return startBoss();
  }
  if(v==='2026'){overlay('<div>Thanks for playing!</div>','black');const t=Date.now();secretEl.onclick=()=>{if(Date.now()-t>2500){closeSecret();show('title')}};return}

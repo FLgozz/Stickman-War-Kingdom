@@ -167,6 +167,11 @@ const U={
  giant:{n:'Raksasa',c:800,m:150,pop:12,hp:1700,dmg:75,rg:75,sp:28,cd:2.2},
  rock:{n:'Batu Jalan',c:225,m:10,pop:3,hp:900,dmg:9,rg:40,sp:30,cd:1.8}};
 const E={
+ zombie:{hp:85,dmg:10,rg:30,sp:40,cd:1,gold:12},
+ zrun:{hp:60,dmg:9,rg:30,sp:115,cd:.7,gold:16},
+ zbom:{hp:110,dmg:0,rg:32,sp:52,cd:1,gold:26},
+ zfat:{hp:520,dmg:24,rg:40,sp:24,cd:1.8,gold:60,mana:25},
+ zking:{hp:3200,dmg:60,rg:90,sp:22,cd:2.4,gold:400,mana:120},
  minion:{hp:60,dmg:8,rg:30,sp:80,cd:.8},
  shroom:{hp:75,dmg:9,rg:30,sp:62,cd:1,gold:14},
  toad:{hp:95,dmg:15,rg:220,sp:38,cd:2,gold:24},
@@ -180,12 +185,12 @@ const UPS={dmg:['Kekuatan serangan','+10% per level'],hp:['Darah pasukan','+10% 
 let G=null, uid=0, paused=false, cam=0, screen='title', W=0,H=0,sc=1,oy=0,clock=0;
 function newGame(mode,lvl){
  const X=mode==='xtreme', hard=X?3:mode==='campaign'?1+lvl*.18:mode==='tour'?[1,1.3,1.65][lvl]:1;
- const hp=X?1200:2000*(1+.15*S.up.statue), ehp=mode==='endless'||X?Infinity:3600*hard;
+ const hp=X?1200:2000*(1+.15*S.up.statue), ehp=mode==='endless'||mode==='zombie'||X?Infinity:3600*hard;
  G={mode,lvl,hard,cheat:{},gold:X?150:250,mana:0,order:'hold',wave:0,next:X?10:mode==='tour'?16:25,units:[],shots:[],fx:[],drops:[],hero:null,over:false,msg:'',msgT:0,
   my:{hp,max:hp},foe:{hp:ehp,max:ehp},mines:[{x:310,w:[]},{x:400,w:[]}],spawnQ:[],aiT:8,aiGold:0,tower:{p:0,owner:0},time:0};
- stopFanfare();paused=false;cam=0;screen='battle';showLoading(1.8,mode==='campaign'?MAPS[lvl].name:'Menyiapkan pertempuran');ui.innerHTML='';$('#hud').hidden=false;$('#pad').hidden=$('#acts').hidden=true;$('#cam').value=0;
+ stopFanfare();paused=false;cam=0;screen='battle';showLoading(1.8,mode==='zombie'?'Zombie Day':mode==='campaign'?MAPS[lvl].name:'Menyiapkan pertempuran');ui.innerHTML='';$('#hud').hidden=false;$('#pad').hidden=$('#acts').hidden=true;$('#cam').value=0;
  spawn('miner');spawn('miner');spawn('sword');
- say(mode==='endless'?'Bertahanlah selama mungkin':'Hancurkan patung monster!');buildHud();
+ say(mode==='endless'?'Bertahanlah selama mungkin':'Hancurkan patung monster!');if(mode==='zombie')zombieStart();buildHud();
 }
 const side=t=>t>0?G:G.e, army=t=>t>0||!!G.pvp, mx=(t,x)=>t>0?x:WORLD-x;
 function say(s){G.msg=s;G.msgT=2.5}
@@ -219,7 +224,7 @@ function hurt(t,d,src){
  if(src&&src.skin==='vamp')src.hp=Math.min(src.max,src.hp+d*.3);
 }
 function area(x,r,team,d,kb,src){
- for(const t of G.units)if(t.team!==team&&Math.abs(t.x-x)<r){hurt(t,d,src);if(kb&&!['brute','giant','angel','devil','rock'].includes(t.k)){t.kb=team*kb;t.vy=-190}}
+ for(const t of G.units)if(t.team!==team&&Math.abs(t.x-x)<r){hurt(t,d,src);if(kb&&!['brute','zking','giant','angel','devil','rock'].includes(t.k)){t.kb=team*kb;t.vy=-190}}
  const st=team>0?G.foe:G.my, sx=team>0?FOEBASE:MYBASE;
  if(Math.abs(x-sx)<r)hurt({statue:st},d,src);
 }
@@ -227,10 +232,11 @@ function shoot(u,tx,type,d){G.shots.push({x:u.x,y:GY-(u.tower?150:38)+u.y,sx:u.x
 function attack(u,t){
  const isHero=army(u.team)&&side(u.team).hero===u, mult=isHero?1.6:1, d=u.dmg*mult, tx=t.statue?t.x:t.x;
  u.t=u.cd*(isHero?.7:1);u.swing=.3;
+ if(u.k==='zbom'){u.hp=0;return}
  if(u.k==='archer')shoot(u,tx,'arrow',d);
  else if(u.k==='toad')shoot(u,tx,'venom',d);
  else if(u.k==='mage'||u.k==='angel')shoot(u,tx,'orb',d);
- else if(u.k==='giant'||u.k==='brute'||u.k==='devil'){area(t.x,u.k==='devil'?100:70,u.team,d,u.team*0+260,u);G.fx.push({x:t.x,r:70,t:.3});sfx.boom()}
+ else if(u.k==='giant'||u.k==='brute'||u.k==='zking'||u.k==='devil'){area(t.x,u.k==='devil'?100:70,u.team,d,u.team*0+260,u);G.fx.push({x:t.x,r:70,t:.3});sfx.boom()}
  else hurt(t,d,u);
 }
 function nearest(u,range){
@@ -240,7 +246,7 @@ function nearest(u,range){
  if(d<bd&&st.hp!==Infinity&&!(G.boss&&u.team>0))best={statue:st,x:sx};
  return best;
 }
-const reach=(u,t)=>Math.abs(t.x-u.x)-(t.statue?30:t.k==='angel'||t.k==='devil'?45:t.k==='brute'||t.k==='giant'?25:0)<=u.rg;
+const reach=(u,t)=>Math.abs(t.x-u.x)-(t.statue?30:t.k==='angel'||t.k==='devil'?45:t.k==='brute'||t.k==='zking'||t.k==='giant'?25:0)<=u.rg;
 function step(u,tx,dt){const d=tx-u.x;if(Math.abs(d)<3)return false;u.mv=.12;u.face=Math.sign(d);u.x+=u.face*Math.min(Math.abs(d),u.sp*dt*(u.slow>0?.45:1));u.anim+=dt*u.sp/9;return true}
 
 function think(u,dt,slot){
@@ -328,6 +334,7 @@ function end(win){
  if(G.pvp)return mpEnd(win);
  let gems=0,pts=0;
  if(G.mode==='xtreme'){gems=G.wave*10;pts=G.wave/2|0}
+ else if(G.mode==='zombie'){S.zday=Math.max(S.zday||0,G.day);gems=G.day*4;pts=G.day/3|0}
  else if(G.mode==='endless'){S.best=Math.max(S.best,G.wave);gems=G.wave*4;pts=G.wave/3|0}
  else if(win){gems=40+G.lvl*15;pts=2;if(G.mode==='campaign')S.camp=Math.max(S.camp,G.lvl+1);else S.tour=Math.max(S.tour,G.lvl+1)}
  else gems=5;
@@ -335,14 +342,14 @@ function end(win){
  let ending=null,lost=0;
  if(G.mode==='campaign'||G.mode==='tour'){const k=G.mode+G.lvl;S.loss=S.loss||{};lost=S.loss[k]||0;if(win)delete S.loss[k];else S.loss[k]=lost+1;save()}
  if(win&&(G.mode==='campaign'||G.mode==='tour')){ending=lost===0?'happy':lost<=7?'normal':'bad';unlock(ending)}
- const text=G.mode==='xtreme'?'XTREME: bertahan sampai gelombang '+G.wave:G.mode==='endless'?'Bertahan sampai gelombang '+G.wave+' (rekor '+S.best+')':win?'Patung monster hancur.':'Patungmu runtuh. Coba tambah penambang lebih awal.';
+ const text=G.mode==='zombie'?'Zombie Day: bertahan sampai Day '+G.day+' (rekor Day '+S.zday+')':G.mode==='xtreme'?'XTREME: bertahan sampai gelombang '+G.wave:G.mode==='endless'?'Bertahan sampai gelombang '+G.wave+' (rekor '+S.best+')':win?'Patung monster hancur.':'Patungmu runtuh. Coba tambah penambang lebih awal.';
  collapse(win,()=>resultScreen(win,text,gems,pts,ending));
 }
 function update(dt){
  if(G.over)return;
  if(G.msgT>0)G.msgT-=dt;G.time+=dt;
  if(G.pvp){if(!mpTick(dt))return;for(const w of [G,G.e]){w.gold+=dt*4;w.mana+=dt*1.5}}
- else{G.gold+=dt*(G.mode==='xtreme'?1.5:3);cheats();if((G.next-=dt)<=0)wave()}
+ else{G.gold+=dt*(G.mode==='xtreme'?1.5:3);cheats();if(G.mode==='zombie')zombieTick(dt);else if((G.next-=dt)<=0)wave()}
  if(!G.boss)towerTick(dt);bossTick(dt);if(G.over)return;
  if(G.spawnQ.length&&(G.spawnT=(G.spawnT||0)-dt)<=0){G.spawnT=.55;spawn(G.spawnQ.shift(),-1)}
  if(G.mode==='tour'&&G.lvl>0){if((G.aiT-=dt)<=0){G.aiT=[0,11,7][G.lvl];G.spawnQ.push(R()<.3?'toad':'shroom');if(G.lvl===2&&R()<.06)G.spawnQ.push('brute')}}
@@ -375,6 +382,7 @@ function update(dt){
   if(u.k==='rock'){ /* pecah: serpihannya melukai dan membuat pusing musuh di sekitarnya */
    for(const t of G.units)if(t.team!==u.team&&Math.abs(t.x-u.x)<95){hurt(t,45);t.stun=1.5}
    G.fx.push({x:u.x,r:95,t:.4});sfx.boom()}
+  if(u.k==='zbom')zombieBoom(u);
   if(G.pvp){const w=side(-u.team),c=U[u.k];if(c){w.gold+=c.c*.2|0;w.mana+=8}if(side(u.team).hero===u&&u.team<0)G.e.hero=null}
   else if(u.team<0){const b=E[u.k];G.gold+=b.gold||0;const m=b.mana||(R()<.45?10:0);G.mana+=m;G.drops.push({x:u.x,t:1,s:m?'+'+m+' mana':'◆ +'+b.gold,c:m?'#66e0e8':'#d79bff'})}
   if(u.mine)u.mine.w=u.mine.w.filter(w=>w!==u);
@@ -490,7 +498,8 @@ function monster(u){
  if(u.k==='angel'||u.k==='devil')return bossArt(u);
  const sw=u.swing>0?6:0, walk=Math.sin(u.anim)*4;
  g.save();g.scale(-u.face,1);
- if(u.k==='shroom'){L(-5,-14,-7+walk,0,'#d8c9a8',6);L(5,-14,7-walk,0,'#d8c9a8',6);B(-9,-30,18,18,'#d8c9a8');g.fillStyle='#8e3f9c';g.beginPath();g.ellipse(0,-30,21,18,0,Math.PI,0);g.fill();C(-9,-40,3,'#e6b7ee');C(8,-37,4,'#e6b7ee');C(-5,-22,3,'#1d1020');C(4,-22,3,'#c8ff4a');L(-8,-20,-22-sw,-24,'#d8c9a8',5)}
+ if(u.k[0]==='z')zombieArt(u,walk,sw);
+ else if(u.k==='shroom'){L(-5,-14,-7+walk,0,'#d8c9a8',6);L(5,-14,7-walk,0,'#d8c9a8',6);B(-9,-30,18,18,'#d8c9a8');g.fillStyle='#8e3f9c';g.beginPath();g.ellipse(0,-30,21,18,0,Math.PI,0);g.fill();C(-9,-40,3,'#e6b7ee');C(8,-37,4,'#e6b7ee');C(-5,-22,3,'#1d1020');C(4,-22,3,'#c8ff4a');L(-8,-20,-22-sw,-24,'#d8c9a8',5)}
  else if(u.k==='toad'){g.fillStyle='#4f9e62';g.beginPath();g.ellipse(0,-20,23,20,0,0,7);g.fill();C(-13,-40,8,'#4f9e62');C(5,-40,8,'#4f9e62');C(-14,-41,4,'#ffc43d');C(4,-41,4,'#ffc43d');B(-20,-18-sw/2,24,3+sw,'#1d1020');C(8,-14,7,'#c8ff4a');L(-14,-6,-20+walk,0,'#35704a',6);L(14,-6,20-walk,0,'#35704a',6)}
  else{L(-18,-30,-22+walk,0,'#2e2630',17);L(18,-30,22-walk,0,'#2e2630',17);P([[-40,-35],[-32,-100],[-6,-118],[30,-102],[40,-45],[14,-24],[-22,-24]],'#3f343f');L(-14,-96,-2,-66,'#ff7a2a',4);L(-2,-66,-18,-40,'#ff7a2a',4);L(14,-80,28,-50,'#ff7a2a',3);C(-20,-90,6,'#ffd27a');C(-5,-93,5,'#ffd27a');L(-30,-78,-56-sw*3,-30+sw*3,'#2e2630',19)}
  g.restore();
@@ -503,7 +512,7 @@ function drawUnit(u){
  if(army(u.team)&&!u.mon)soldier(u);else monster(u);
  if(u.stun>0||u.slow>0){g.globalAlpha=.35;C(0,-28,24,'#9fe4ff');g.globalAlpha=1}
  if(u.burn>0)C(Math.sin(clock*20)*8,-20-(clock*40%20),4,'#ff8a2a');
- if(u.hp<u.max){const h=u.k==='angel'||u.k==='devil'?-212:u.k==='brute'?-128:u.k==='giant'?-184:-90;B(-16,h,32,4,'#000a');B(-16,h,32*Math.max(0,u.hp/u.max),4,u.team>0?'#5fe06a':'#ff5348')}
+ if(u.hp<u.max){const h=u.k==='angel'||u.k==='devil'?-212:u.k==='zking'?-178:u.k==='brute'?-128:u.k==='giant'?-184:-90;B(-16,h,32,4,'#000a');B(-16,h,32*Math.max(0,u.hp/u.max),4,u.team>0?'#5fe06a':'#ff5348')}
  if(u.sayT>0){g.font='700 13px Chakra Petch, sans-serif';g.textAlign='center';const w=g.measureText(u.say).width+14,h=u.k==='giant'?-212:-112;B(-w/2,h-14,w,20,'#f6f1e2');P([[-5,h+6],[5,h+6],[0,h+13]],'#f6f1e2');g.fillStyle='#14111c';g.fillText(u.say,0,h)}
  g.restore();
 }
@@ -520,8 +529,8 @@ function drawBattle(){
  B(FOEBASE+25,GY-120,100,120,'#2e1c33');P([[FOEBASE+25,GY-120],[FOEBASE+75,GY-185],[FOEBASE+125,GY-120]],'#3a2240');C(FOEBASE+75,GY-60,28,'#ff5a3c55');
  drawTower();
  if(G.pvp)drawFlags();
- for(const [w_,x_,mine_] of [[G.my,MYBASE,true],[G.foe,FOEBASE,false]]){const r_=w_.hp===Infinity?1:Math.max(0,w_.hp/w_.max);if(G.collapse&&G.collapse.mine===mine_)statueFall(x_,mine_,r_,Math.min(1,G.collapse.t/2.4));else statue(x_,mine_,r_)}
- for(const [s,x] of [[G.my,MYBASE],[G.foe,FOEBASE]]){B(x-45,GY-210,90,8,'#000b');B(x-45,GY-210,90*(s.hp===Infinity?1:Math.max(0,s.hp/s.max)),8,x===MYBASE?'#1590ff':'#e8372f')}
+ for(const [w_,x_,mine_] of [[G.my,MYBASE,true],[G.foe,FOEBASE,false]]){if(!mine_&&G.mode==='zombie'){zombieGrave(x_);continue}const r_=w_.hp===Infinity?1:Math.max(0,w_.hp/w_.max);if(G.collapse&&G.collapse.mine===mine_)statueFall(x_,mine_,r_,Math.min(1,G.collapse.t/2.4));else statue(x_,mine_,r_)}
+ for(const [s,x] of G.mode==='zombie'?[[G.my,MYBASE]]:[[G.my,MYBASE],[G.foe,FOEBASE]]){B(x-45,GY-210,90,8,'#000b');B(x-45,GY-210,90*(s.hp===Infinity?1:Math.max(0,s.hp/s.max)),8,x===MYBASE?'#1590ff':'#e8372f')}
  for(const m of G.mines){P([[m.x-26,GY],[m.x-14,GY-26],[m.x+4,GY-18],[m.x+16,GY-30],[m.x+28,GY]],'#57495a');gem(m.x-9,GY-17,7);gem(m.x+12,GY-20,9);gem(m.x+2,GY-7,5)}
  for(const c of G.dead||[]){const u=c.u,f=Math.min(1,(1.4-c.t)*2.5);g.save();g.globalAlpha=Math.min(1,c.t*1.6);g.translate(u.x,GY+u.lane);g.rotate(-u.face*f*f*1.5);u.swing=0;u.mv=0;army(u.team)&&!u.mon?soldier(u):monster(u);g.restore()}
  [...G.units].sort((a,b)=>a.lane-b.lane).forEach(drawUnit);
@@ -548,7 +557,7 @@ function show(name){
  const row=(t,d,btn)=>`<div class="row"><span><b>${t}</b><small>${d}</small></span>${btn}</div>`;
  let h='';
  if(name==='title')h=`<div class="scr">${gems}<h1 class="logo">Perang Patung</h1><p class="sub">Eclipeage studio · v__VER__</p><div class="menu">${[['play','Main'],['armory','Gudang Senjata'],['skins','Kostum'],['shop','Toko']].map(([a,n])=>`<button data-a="${a}">${T(n)}</button>`).join('')}${S.duel?'<button data-dkbuka="1">Black Ninja</button>':''}<button onclick="location.href='pemburu.html'">Kekerasan di Malam Hari</button><button data-m="menu">Multiplayer</button><button data-e="menu">Ending</button><button data-x="redeem">Kode Redeem</button>${S.book?'<button data-x="buku">Buku Rahasia</button>':''}${S.xtreme?'<button data-a="go" data-v="xtreme:0" style="background:linear-gradient(#5a0d2a,#14040a);border-color:#ff3b5c;color:#ff8095">XTREME</button>':''}${S.secret?'<button data-x="panel">Secret mode</button>':''}</div><button id="gear" data-a="settings" aria-label="${T('Pengaturan')}">⚙</button></div>`;
- if(name==='play')h=wrap(T('Main'),row('Campaign','Taklukkan 5 wilayah',`<button data-a="map">Peta</button>`)+row('Endless Survival','Rekor gelombang: '+S.best,`<button data-a="go" data-v="endless:0">${T('Main')}</button>`)+row('Tournament','Lawan AI bertingkat',['Perunggu','Perak','Emas'].map((n,i)=>`<button data-a="go" data-v="tour:${i}" ${i>S.tour?'disabled':''}>${n}</button>`).join('')));
+ if(name==='play')h=wrap(T('Main'),row('Campaign','Taklukkan 5 wilayah',`<button data-a="map">Peta</button>`)+row('Endless Survival','Rekor gelombang: '+S.best,`<button data-a="go" data-v="endless:0">${T('Main')}</button>`)+row('Zombie Day','Tanpa tamat. Rekor: Day '+(S.zday||0),`<button data-a="go" data-v="zombie:0">${T('Main')}</button>`)+row('Tournament','Lawan AI bertingkat',['Perunggu','Perak','Emas'].map((n,i)=>`<button data-a="go" data-v="tour:${i}" ${i>S.tour?'disabled':''}>${n}</button>`).join('')));
  if(name==='map')h=wrap('Peta Wilayah',['Lembah Jamur','Rawa Racun','Hutan Bara','Tebing Kelam','Takhta Gerhana'].map((n,i)=>row((i+1)+'. '+n,i<S.camp?'Sudah ditaklukkan':i===S.camp?'Siap diserang':'Terkunci',`<button data-a="go" data-v="campaign:${i}" ${i>S.camp?'disabled':''}>${T('Serang')}</button>`)).join(''));
  if(name==='armory')h=wrap(T('Gudang Senjata'),`<div>Poin upgrade: <b>${S.pts}</b></div>`+Object.entries(UPS).map(([k,[t,d]])=>{const l=S.up[k],c=1+(l/2|0);return row(t+' Lv '+l+'/5',d,`<button data-a="up" data-v="${k}" ${l>=5||S.pts<c?'disabled':''}>${l>=5?'Maks':c+' poin'}</button>`)}).join(''));
  if(name==='skins')h=wrap(T('Kostum'),Object.entries(S.skin).map(([u,cur])=>row(U[u].n,SKINS[cur][0]+': '+SKINS[cur][1],Object.entries(SKINS).map(([k,[n,,c]])=>`<button class="${cur===k?'on':''}" data-a="skin" data-v="${u}:${k}" ${!S.owned.includes(k)&&S.gems<c?'disabled':''}>${n}${S.owned.includes(k)?'':' ◆'+c}</button>`).join(' '))).join('').replaceAll('<div class="row">','<div class="row" style="flex-wrap:wrap">'));
@@ -565,7 +574,7 @@ function buildHud(){
 }
 let hudT='';
 function hud(){
- const h=`<span class="chip gemc">◆ ${G.gold|0}</span><span class="chip" style="color:var(--mana)">◇ ${G.mana|0}</span><span class="chip">Pop ${pop()}/50</span><span class="chip">${G.pvp?'VS '+esc(G.foeName):G.boss?'VS Malaikat &amp; Iblis':T('Gelombang')+' '+G.wave+' · '+Math.ceil(G.next)+'s'}</span>`;
+ const h=`<span class="chip gemc">◆ ${G.gold|0}</span><span class="chip" style="color:var(--mana)">◇ ${G.mana|0}</span><span class="chip">Pop ${pop()}/50</span><span class="chip">${G.pvp?'VS '+esc(G.foeName):G.boss?'VS Malaikat &amp; Iblis':G.mode==='zombie'?zombieChip():T('Gelombang')+' '+G.wave+' · '+Math.ceil(G.next)+'s'}</span>`;
  if(h!==hudT)$('#res').innerHTML=hudT=h;
  const m=G.msgT>0?G.msg:'';if($('#msg').textContent!==m)$('#msg').textContent=m;
  document.querySelectorAll('[data-u]').forEach(b=>{const u=U[b.dataset.u];b.style.opacity=G.gold>=u.c&&G.mana>=u.m?1:.5});

@@ -50,7 +50,7 @@ function collapseTick(dt){
 E.angel={hp:9000,dmg:45,rg:250,sp:22,cd:1.8,gold:200};
 E.devil={hp:9500,dmg:60,rg:90,sp:26,cd:2,gold:200};
 function startBoss(){
- if(!G||G.over||G.pvp||G.boss)return;
+ if(!G||G.over||G.pvp||G.boss||G.mode==='zombie')return;
  G.boss=true;G.spawnQ=[];G.next=Infinity;G.order='attack';G.my.hp=G.my.max;G.gold+=2000;G.mana+=500;G.allyT=4;
  for(const u of G.units)if(u.team<0){u.team=1;u.mon=true;u.face=1;u.stun=0}
  G.tower={p:0,owner:0};
