@@ -5,22 +5,52 @@ on:
     paths: ['psp/**', '.github/workflows/psp.yml']
   workflow_dispatch:
 jobs:
+  aset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Alat
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: Huruf asli game
+        run: |
+          mkdir -p /tmp/font
+          base=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -sSfL "$base/chakrapetch/ChakraPetch-Bold.ttf" -o /tmp/font/ChakraPetch-Bold.ttf
+          curl -sSfL "$base/grenzegotisch/GrenzeGotisch%5Bwght%5D.ttf" -o /tmp/font/GrenzeGotisch.ttf
+      - name: Potret gambar dan siapkan suara
+        run: sh psp/aset.sh hasil /tmp/font
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aset-psp
+          path: |
+            hasil/
+            psp/ICON0.PNG
+            psp/PIC1.PNG
   psp:
+    needs: aset
     runs-on: ubuntu-latest
     container: pspdev/pspdev:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Alat tambahan
-        run: apk add --no-cache ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { name: aset-psp, path: unduhan }
       - name: Build EBOOT.PBP
         run: |
-          cd psp
-          make
-          mkdir -p ../hasil/PSP/GAME/PerangPatung
-          cp EBOOT.PBP ../hasil/PSP/GAME/PerangPatung/
-          ffmpeg -v error -i ../assets/music/km_lobby.mp3 -t 120 -ac 1 -ar 22050 -f s16le ../hasil/PSP/GAME/PerangPatung/music.raw
-          ls -l ../hasil/PSP/GAME/PerangPatung/
+          cp unduhan/psp/*.PNG psp/
+          (cd psp && make)
+          d=keluaran/PSP/GAME/PerangPatung
+          mkdir -p $d
+          cp -r unduhan/hasil/. $d/
+          cp psp/EBOOT.PBP $d/
+          du -ah $d
       - uses: actions/upload-artifact@v4
         with:
           name: PerangPatung-PSP
-          path: hasil/
+          path: keluaran/

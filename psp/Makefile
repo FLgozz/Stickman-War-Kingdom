@@ -1,7 +1,7 @@
 TARGET = PerangPatung
 OBJS = psp.o game.o
-CFLAGS = -O2 -G0 -Wall
-LIBS = -lpspaudiolib -lpspaudio -lpspge -lpspdisplay -lpspctrl -lpsppower -lm
+CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation
+LIBS = -lpspaudiolib -lpspaudio -lpspgu -lpspge -lpspdisplay -lpspctrl -lpsppower -lm
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = Perang Patung
