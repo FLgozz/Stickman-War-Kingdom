@@ -1,0 +1,26 @@
+name: Build PSP
+on:
+  push:
+    branches: [lobby-pemburu]
+    paths: ['psp/**', '.github/workflows/psp.yml']
+  workflow_dispatch:
+jobs:
+  psp:
+    runs-on: ubuntu-latest
+    container: pspdev/pspdev:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alat tambahan
+        run: apk add --no-cache ffmpeg
+      - name: Build EBOOT.PBP
+        run: |
+          cd psp
+          make
+          mkdir -p ../hasil/PSP/GAME/PerangPatung
+          cp EBOOT.PBP ../hasil/PSP/GAME/PerangPatung/
+          ffmpeg -v error -i ../assets/music/km_lobby.mp3 -t 120 -ac 1 -ar 22050 -f s16le ../hasil/PSP/GAME/PerangPatung/music.raw
+          ls -l ../hasil/PSP/GAME/PerangPatung/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PerangPatung-PSP
+          path: hasil/
